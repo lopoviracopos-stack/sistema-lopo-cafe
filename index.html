@@ -44,41 +44,171 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding-bottom: 84px;
       line-height: 1.4;
+      margin: 0;
     }
 
-    header {
+    /* Layout com Menu Lateral (Sidebar) */
+    .app-layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    aside.sidebar {
+      width: 224px;
       background: var(--primary);
       color: #fff;
-      padding: 16px 18px;
-      position: sticky;
+      position: fixed;
       top: 0;
-      z-index: 40;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+      left: 0;
+      bottom: 0;
+      z-index: 50;
       display: flex;
-      justify-content: space-between;
-      align-items: center;
+      flex-direction: column;
+      padding: 18px 12px;
+      box-shadow: 2px 0 10px rgba(0, 0, 0, 0.14);
+      transition: transform 0.25s ease;
     }
 
-    header h1 {
-      font-size: 1.12rem;
-      font-weight: 700;
-      letter-spacing: 0.2px;
+    .sidebar-brand {
+      padding: 4px 8px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+      margin-bottom: 14px;
     }
 
-    header .subtitle {
-      font-size: 0.78rem;
-      opacity: 0.88;
+    .sidebar-brand h2 {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #fff;
+      margin: 0;
+    }
+
+    .sidebar-brand .subtitle {
+      font-size: 0.76rem;
+      opacity: 0.82;
       margin-top: 2px;
     }
 
+    .sidebar-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .sidebar-nav button {
+      background: transparent;
+      border: none;
+      color: rgba(255, 255, 255, 0.86);
+      padding: 11px 12px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .sidebar-nav button:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+    }
+
+    .sidebar-nav button.active {
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .sidebar-nav button .icon {
+      font-size: 1.15rem;
+      width: 24px;
+      text-align: center;
+    }
+
+    .sidebar-footer {
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
+      padding-top: 10px;
+      font-size: 0.72rem;
+      opacity: 0.85;
+      text-align: center;
+    }
+
+    .sidebar-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      z-index: 45;
+    }
+
+    .sidebar-overlay.open {
+      display: block;
+    }
+
+    .main-wrapper {
+      flex: 1;
+      margin-left: 224px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: var(--surface);
+      color: var(--primary-dark);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .menu-toggle {
+      display: none;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+
+    header h1 {
+      font-size: 1.08rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      color: var(--primary-dark);
+    }
+
+    header .subtitle {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
     .badge-date {
-      background: rgba(255, 255, 255, 0.16);
+      background: #f0ece4;
+      color: var(--primary-dark);
       padding: 6px 10px;
       border-radius: 20px;
       font-size: 0.75rem;
-      font-weight: 600;
+      font-weight: 700;
       white-space: nowrap;
     }
 
@@ -91,9 +221,9 @@
     }
 
     .mode-btn, .backup-btn {
-      border: 1px solid rgba(255, 255, 255, 0.35);
-      background: rgba(255, 255, 255, 0.16);
-      color: #fff;
+      border: 1px solid var(--primary);
+      background: #e7efe9;
+      color: var(--primary-dark);
       padding: 6px 10px;
       border-radius: 20px;
       font-size: 0.74rem;
@@ -110,8 +240,32 @@
     }
 
     .backup-btn {
-      background: rgba(197, 139, 78, 0.25);
-      border-color: rgba(255, 255, 255, 0.4);
+      background: #fff5e6;
+      border-color: var(--accent);
+      color: #8a561c;
+    }
+
+    main {
+      padding: 16px;
+    }
+
+    /* Responsivo para celular */
+    @media (max-width: 768px) {
+      aside.sidebar {
+        transform: translateX(-100%);
+      }
+      aside.sidebar.open {
+        transform: translateX(0);
+      }
+      .main-wrapper {
+        margin-left: 0;
+      }
+      .menu-toggle {
+        display: inline-block;
+      }
+      header h1 {
+        font-size: 0.96rem;
+      }
     }
 
     /* Controle de visibilidade Modo Equipe vs Modo Gestor */
@@ -125,10 +279,6 @@
 
     body.mode-equipe td.day-cell:active {
       opacity: 1 !important;
-    }
-
-    body.mode-equipe nav.bottom-nav {
-      grid-template-columns: repeat(4, 1fr);
     }
 
     /* Modais limpos (PIN e Firebase/Backup) */
@@ -710,44 +860,6 @@
       white-space: pre-line;
     }
 
-    /* Barra de navegação inferior */
-    nav.bottom-nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: var(--surface);
-      border-top: 1px solid var(--border);
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      z-index: 40;
-      padding: 6px 4px env(safe-area-inset-bottom);
-      box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.06);
-    }
-
-    nav.bottom-nav button {
-      background: none;
-      border: none;
-      padding: 6px 2px;
-      font-size: 0.68rem;
-      font-weight: 600;
-      color: var(--muted);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      cursor: pointer;
-    }
-
-    nav.bottom-nav button .icon {
-      font-size: 1.2rem;
-      line-height: 1;
-    }
-
-    nav.bottom-nav button.active {
-      color: var(--primary);
-    }
-
     .empty-state {
       text-align: center;
       padding: 18px 10px;
@@ -761,21 +873,59 @@
   <!-- Notificação Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <!-- Cabeçalho fixo -->
-  <header>
-    <div>
-      <h1>Lopo Café • Portal do Gestor</h1>
-      <div class="subtitle">Pier B • Viracopos</div>
-    </div>
-    <div class="header-actions">
-      <button type="button" id="btnFirebaseBackup" class="backup-btn gestor-only" onclick="openBackupModal()">☁️ Firebase / Backup</button>
-      <button type="button" id="btnToggleMode" class="mode-btn" onclick="handleModeToggle()">👁️ Modo Equipe</button>
-      <div class="badge-date" id="todayBadge">--/--</div>
-    </div>
-  </header>
+  <!-- Overlay do menu mobile -->
+  <div id="sidebarOverlay" class="sidebar-overlay" onclick="toggleSidebar(false)"></div>
 
-  <main>
+  <div class="app-layout">
+    <!-- Menu Lateral (Sidebar) -->
+    <aside id="sidebar" class="sidebar" aria-label="Menu principal">
+      <div class="sidebar-brand">
+        <h2>Lopo Café</h2>
+        <div class="subtitle">Portal do Gestor • Pier B</div>
+      </div>
 
+      <nav class="sidebar-nav">
+        <button type="button" class="active" data-tab="tab-metas">
+          <span class="icon">📊</span><span>Metas</span>
+        </button>
+        <button type="button" data-tab="tab-escala">
+          <span class="icon">🗓️</span><span>Escala</span>
+        </button>
+        <button type="button" class="gestor-only" data-tab="tab-ocorrencias">
+          <span class="icon">📝</span><span>Ocorrências</span>
+        </button>
+        <button type="button" data-tab="tab-desperdicios">
+          <span class="icon">🗑️</span><span>Perdas</span>
+        </button>
+        <button type="button" data-tab="tab-pops">
+          <span class="icon">📚</span><span>POPs</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer" id="autoSyncStatus">
+        ☁️ Backup local ativo
+      </div>
+    </aside>
+
+    <!-- Conteúdo Principal -->
+    <div class="main-wrapper">
+      <!-- Cabeçalho fixo -->
+      <header>
+        <div class="header-left">
+          <button type="button" class="menu-toggle" onclick="toggleSidebar()" aria-label="Abrir menu">☰</button>
+          <div>
+            <h1>Lopo Café • Portal</h1>
+            <div class="subtitle">Pier B • Viracopos</div>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button type="button" id="btnFirebaseBackup" class="backup-btn gestor-only" onclick="openBackupModal()">☁️ Firebase / Backup</button>
+          <button type="button" id="btnToggleMode" class="mode-btn" onclick="handleModeToggle()">👁️ Modo Equipe</button>
+          <div class="badge-date" id="todayBadge">--/--</div>
+        </div>
+      </header>
+
+      <main>
     <!-- 1. PAINEL DE METAS -->
     <section id="tab-metas" class="tab-section active">
       <div class="card">
@@ -930,33 +1080,33 @@
 
     <!-- 4. CONTROLE DE DESPERDÍCIOS -->
     <section id="tab-desperdicios" class="tab-section">
+    <!-- 4. CONTROLE DE DESPERDÍCIOS (ABERTO PARA EQUIPE E GESTOR) -->
+    <section id="tab-desperdicios" class="tab-section">
       <div class="summary-strip" style="background: var(--danger);">
-        <span>Total de Perdas Registradas</span>
-        <strong id="totalPerdas">R$ 0,00</strong>
+        <span>Total de Unidades Perdidas</span>
+        <strong id="totalPerdas">0 un</strong>
       </div>
 
-      <div class="card gestor-only">
+      <div class="card">
         <h2>Registrar Perda / Desperdício</h2>
         <form id="formDesperdicio">
-          <label for="despItem">Item / Produto</label>
+          <label for="despItem">Produto</label>
           <input type="text" id="despItem" placeholder="Ex: Pão de queijo, Leite, Omelete" required />
           <div class="row-2">
             <div>
-              <label for="despQtd">Quantidade</label>
-              <input type="number" id="despQtd" min="1" step="0.1" placeholder="Ex: 5" required />
+              <label for="despQtd">Unidades</label>
+              <input type="number" id="despQtd" min="1" step="1" placeholder="Ex: 5" required />
             </div>
             <div>
-              <label for="despValor">Custo Unit. (R$)</label>
-              <input type="number" id="despValor" min="0" step="0.01" placeholder="Ex: 3.50" required />
+              <label for="despTurno">Turno</label>
+              <select id="despTurno" required>
+                <option value="Manhã">Manhã</option>
+                <option value="Noite">Noite</option>
+              </select>
             </div>
           </div>
-          <label for="despMotivo">Motivo</label>
-          <select id="despMotivo">
-            <option value="Validade / Vencido">Validade / Vencido</option>
-            <option value="Avaria / Queda">Avaria / Queda</option>
-            <option value="Erro de preparo">Erro de preparo</option>
-            <option value="Sobra do dia">Sobra do dia</option>
-          </select>
+          <label for="despResp">Responsável</label>
+          <input type="text" id="despResp" placeholder="Quem registrou?" required />
           <button type="submit" class="btn">Salvar Perda</button>
         </form>
       </div>
@@ -993,25 +1143,8 @@
     </section>
 
   </main>
-
-  <!-- Barra de Navegação Inferior -->
-  <nav class="bottom-nav">
-    <button type="button" class="active" data-tab="tab-metas">
-      <span class="icon">📊</span><span>Metas</span>
-    </button>
-    <button type="button" data-tab="tab-escala">
-      <span class="icon">🗓️</span><span>Escala</span>
-    </button>
-    <button type="button" class="gestor-only" data-tab="tab-ocorrencias">
-      <span class="icon">📝</span><span>Ocorrências</span>
-    </button>
-    <button type="button" data-tab="tab-desperdicios">
-      <span class="icon">🗑️</span><span>Perdas</span>
-    </button>
-    <button type="button" data-tab="tab-pops">
-      <span class="icon">📚</span><span>POPs</span>
-    </button>
-  </nav>
+    </div> <!-- /main-wrapper -->
+  </div> <!-- /app-layout -->
 
   <!-- Modal de PIN (Modo Equipe -> Modo Gestor) -->
   <div id="pinModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="pinModalTitle">
@@ -1072,18 +1205,17 @@
       const el = document.getElementById('toast');
       el.textContent = msg;
       el.classList.add('show');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
-    }
-
-    // Data atual no cabeçalho
-    const today = new Date();
-    document.getElementById('todayBadge').textContent =
-      today.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
-
-    // Navegação entre abas
-    const navButtons = document.querySelectorAll('.bottom-nav button');
+    // Navegação entre abas (Menu Lateral)
+    const navButtons = document.querySelectorAll('.sidebar-nav button');
     const sections = document.querySelectorAll('.tab-section');
+
+    window.toggleSidebar = (forceState) => {
+      const sb = document.getElementById('sidebar');
+      const ov = document.getElementById('sidebarOverlay');
+      const shouldOpen = typeof forceState === 'boolean' ? forceState : !sb.classList.contains('open');
+      sb.classList.toggle('open', shouldOpen);
+      ov.classList.toggle('open', shouldOpen);
+    };
 
     function activateTab(tabId) {
       if (!isGestorMode && tabId === 'tab-ocorrencias') {
@@ -1091,6 +1223,7 @@
       }
       navButtons.forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
       sections.forEach(s => s.classList.toggle('active', s.id === tabId));
+      toggleSidebar(false);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -1339,618 +1472,65 @@
       } catch (err) {
         console.error('Erro ao salvar no localStorage:', err);
       }
+      // Dispara backup automático no Firebase (com debounce) se estiver configurado
+      scheduleAutoBackup();
     };
+
+    // Backup automático direto no Firebase
+    let autoBackupTimer = null;
+    function setAutoSyncText(txt) {
+      const el = document.getElementById('autoSyncStatus');
+      if (el) el.textContent = txt;
+    }
+
+    function scheduleAutoBackup() {
+      if (!fbDb) {
+        setAutoSyncText('☁️ Backup local ativo');
+        return;
+      }
+      setAutoSyncText('⏳ Sincronizando...');
+      clearTimeout(autoBackupTimer);
+      autoBackupTimer = setTimeout(async () => {
+        try {
+          const payload = collectBackupPayload();
+          await fbDb.collection('portal_gestor').doc('dados_atuais').set(payload);
+          localStorage.setItem(FB_LAST_BACKUP_KEY, payload.atualizadoLabel);
+          updateLastBackupLabel();
+          setAutoSyncText(`✅ Salvo ${payload.atualizadoLabel.split(' ')[1] || ''}`);
+        } catch (err) {
+          console.error('Erro no auto-backup Firebase:', err);
+          setAutoSyncText('⚠️ Erro ao sincronizar');
+        }
+      }, 1200);
+    }
 
     // ==========================================
     // 1. PAINEL DE METAS
     // ==========================================
-    let metas = load('lopo_metas', { manha: 0, noite: 0, alvoManha: 840, alvoNoite: 360 });
-
-    function renderMetas() {
-      const pctM = Math.min(999, Math.round((metas.manha / (metas.alvoManha || 1)) * 100));
-      const pctN = Math.min(999, Math.round((metas.noite / (metas.alvoNoite || 1)) * 100));
-      const totalAtual = metas.manha + metas.noite;
-      const totalAlvo = metas.alvoManha + metas.alvoNoite;
-      const pctT = Math.min(999, Math.round((totalAtual / (totalAlvo || 1)) * 100));
-
-      document.getElementById('metaManhaPct').textContent = pctM + '%';
-      document.getElementById('metaManhaAtual').textContent = metas.manha;
-      document.getElementById('metaManhaAlvo').textContent = metas.alvoManha;
-      const barM = document.getElementById('metaManhaBar');
-      barM.style.width = Math.min(100, pctM) + '%';
-      barM.classList.toggle('done', pctM >= 100);
-
-      document.getElementById('metaNoitePct').textContent = pctN + '%';
-      document.getElementById('metaNoiteAtual').textContent = metas.noite;
-      document.getElementById('metaNoiteAlvo').textContent = metas.alvoNoite;
-      const barN = document.getElementById('metaNoiteBar');
-      barN.style.width = Math.min(100, pctN) + '%';
-      barN.classList.toggle('done', pctN >= 100);
-
-      document.getElementById('metaTotalAtual').textContent = totalAtual;
-      document.getElementById('metaTotalAlvo').textContent = totalAlvo;
-      document.getElementById('metaTotalPct').textContent = pctT + '%';
-
-      document.getElementById('inputManha').value = metas.manha || '';
-      document.getElementById('inputNoite').value = metas.noite || '';
-      document.getElementById('alvoManha').value = metas.alvoManha;
-      document.getElementById('alvoNoite').value = metas.alvoNoite;
-    }
-
-    document.getElementById('formMetas').addEventListener('submit', e => {
-      e.preventDefault();
-      metas = {
-        manha: Number(document.getElementById('inputManha').value) || 0,
-        noite: Number(document.getElementById('inputNoite').value) || 0,
-        alvoManha: Number(document.getElementById('alvoManha').value) || 840,
-        alvoNoite: Number(document.getElementById('alvoNoite').value) || 360
-      };
-      save('lopo_metas', metas);
-      renderMetas();
-      showToast('Metas atualizadas!');
-    });
-
-    // ==========================================
-    // 2. ESCALA (MATRIZ EXCEL DEZEMBRO 2026)
-    // ==========================================
-    const escMesInput = document.getElementById('escMes');
-    escMesInput.value = '2026-12';
-
-    // Chave nova para garantir o carregamento exato dos dados do print
-    const ESCALA_KEY = 'lopo_escala_v2';
-    const ESCALA_OBS_KEY = 'lopo_escala_obs_v1';
-
-    let escalaRegistros = load(ESCALA_OBS_KEY, []);
-
-    const DEFAULT_ESCALA = [
-      {
-        id: 1,
-        nome: 'VITORIO TOLENTINO',
-        turno: 'Manhã',
-        fbSaldo: '',
-        horaPadrao: '7',
-        diasMes: {
-          '2026-12': {
-            1:'7', 2:'7', 3:'7', 4:'7', 5:'F', 6:'F', 7:'7', 8:'7', 9:'7', 10:'7',
-            11:'7', 12:'F', 13:'F', 14:'7', 15:'7', 16:'5', 17:'5', 18:'7', 19:'F', 20:'F',
-            21:'7', 22:'7', 23:'7', 24:'7', 25:'FB', 26:'F', 27:'F', 28:'7', 29:'7', 30:'7', 31:'7'
-          }
-        }
-      },
-      {
-        id: 2,
-        nome: 'LIDER MARIA CLARA OLIVEIRA',
-        turno: 'Manhã',
-        fbSaldo: '',
-        horaPadrao: '5',
-        diasMes: {
-          '2026-12': {
-            1:'F', 2:'5', 3:'5', 4:'5', 5:'5', 6:'5', 7:'F', 8:'5', 9:'5', 10:'5',
-            11:'5', 12:'5', 13:'F', 14:'F', 15:'F', 16:'5', 17:'5', 18:'5', 19:'5', 20:'5',
-            21:'F', 22:'F', 23:'5', 24:'5', 25:'5', 26:'5', 27:'5', 28:'F', 29:'F', 30:'5', 31:'5'
-          }
-        }
-      },
-      {
-        id: 3,
-        nome: 'MYLENA SANTANA',
-        turno: 'Manhã',
-        fbSaldo: '',
-        horaPadrao: '7',
-        diasMes: {
-          '2026-12': {
-            1:'7', 2:'F', 3:'F', 4:'7', 5:'7', 6:'7', 7:'7', 8:'FB', 9:'F', 10:'F',
-            11:'7', 12:'7', 13:'7', 14:'7', 15:'7', 16:'F', 17:'F', 18:'7', 19:'7', 20:'7',
-            21:'7', 22:'7', 23:'F', 24:'F', 25:'7', 26:'7', 27:'F', 28:'7', 29:'7', 30:'F', 31:'7'
-          }
-        }
-      },
-      {
-        id: 4,
-        nome: 'ITALO FRANCISCO',
-        turno: 'Manhã',
-        fbSaldo: '',
-        horaPadrao: '6',
-        diasMes: {
-          '2026-12': {
-            1:'6', 2:'F', 3:'F', 4:'6', 5:'5', 6:'F', 7:'6', 8:'FB', 9:'F', 10:'6',
-            11:'6', 12:'5', 13:'5', 14:'6', 15:'6', 16:'F', 17:'F', 18:'6', 19:'5', 20:'6',
-            21:'5', 22:'5', 23:'F', 24:'F', 25:'FB', 26:'5', 27:'5', 28:'5', 29:'F', 30:'F', 31:'5'
-          }
-        }
-      },
-      {
-        id: 5,
-        nome: 'ANA PAULA EVA',
-        turno: 'Manhã',
-        fbSaldo: '',
-        horaPadrao: '5',
-        diasMes: {
-          '2026-12': {
-            1:'5', 2:'5', 3:'5', 4:'F', 5:'F', 6:'5', 7:'5', 8:'5', 9:'5', 10:'5',
-            11:'F', 12:'F', 13:'F', 14:'5', 15:'5', 16:'5', 17:'5', 18:'FB', 19:'F', 20:'5',
-            21:'5', 22:'5', 23:'5', 24:'5', 25:'F', 26:'F', 27:'5', 28:'5', 29:'5', 30:'5', 31:'F'
-          }
-        }
-      },
-      {
-        id: 6,
-        nome: 'LIDER GEOVANA COSTA',
-        turno: 'Noite',
-        fbSaldo: '0',
-        horaPadrao: '14',
-        diasMes: {
-          '2026-12': {
-            1:'14', 2:'14', 3:'14', 4:'F', 5:'F', 6:'14', 7:'14', 8:'14', 9:'14', 10:'14',
-            11:'F', 12:'F', 13:'5', 14:'14', 15:'14', 16:'14', 17:'14', 18:'F', 19:'F', 20:'F',
-            21:'14', 22:'14', 23:'14', 24:'FB', 25:'FB', 26:'F', 27:'14', 28:'14', 29:'14', 30:'14', 31:'14'
-          }
-        }
-      },
-      {
-        id: 7,
-        nome: 'FRANCISCA MACHADO',
-        turno: 'Noite',
-        fbSaldo: '1',
-        horaPadrao: '14',
-        diasMes: {
-          '2026-12': {
-            1:'F', 2:'14', 3:'14', 4:'14', 5:'14', 6:'F', 7:'F', 8:'FB', 9:'14', 10:'14',
-            11:'14', 12:'14', 13:'14', 14:'F', 15:'F', 16:'14', 17:'14', 18:'14', 19:'14', 20:'14',
-            21:'F', 22:'F', 23:'14', 24:'14', 25:'14', 26:'14', 27:'14', 28:'14', 29:'F', 30:'14', 31:'F'
-          }
-        }
-      },
-      {
-        id: 8,
-        nome: 'THIAGO SOARES',
-        turno: 'Noite',
-        fbSaldo: '1',
-        horaPadrao: '14',
-        diasMes: {
-          '2026-12': {
-            1:'14', 2:'F', 3:'F', 4:'14', 5:'14', 6:'14', 7:'14', 8:'14', 9:'F', 10:'F',
-            11:'14', 12:'14', 13:'14', 14:'14', 15:'14', 16:'F', 17:'F', 18:'14', 19:'14', 20:'14',
-            21:'14', 22:'14', 23:'F', 24:'14', 25:'14', 26:'14', 27:'F', 28:'F', 29:'14', 30:'F', 31:'14'
-          }
-        }
-      }
-    ];
-
-    let escala = load(ESCALA_KEY, DEFAULT_ESCALA);
-
-    function getMonthInfo(ym) {
-      const [y, m] = ym.split('-').map(Number);
-      const diasNoMes = new Date(y, m, 0).getDate();
-      const iniciais = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
-      const nomesMeses = [
-        'JANEIRO','FEVEREIRO','MARÇO','ABRIL','MAIO','JUNHO',
-        'JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'
-      ];
-      const dias = [];
-      for (let d = 1; d <= diasNoMes; d++) {
-        const dt = new Date(y, m - 1, d);
-        dias.push({ d, dow: iniciais[dt.getDay()] });
-      }
-      return {
-        diasNoMes,
-        dias,
-        tituloMes: `ESCALA ${nomesMeses[m - 1]} ${y}`
-      };
-    }
-
-    function renderGroupRows(groupTitle, list, ym, dias) {
-      let html = `
-        <tr class="row-group">
-          <th class="sticky-fb">${groupTitle === 'FUNCIONARIOS MANHÃ' ? 'FOLGA' : ''}</th>
-          <th class="sticky-name">${groupTitle}</th>
-          ${dias.map(day => `<th class="day-col">${day.d}</th>`).join('')}
-        </tr>
-        <tr class="row-dow">
-          <th class="sticky-fb">${groupTitle === 'FUNCIONARIOS MANHÃ' ? 'BONUS' : ''}</th>
-          <th class="sticky-name"></th>
-          ${dias.map(day => `<th class="day-col">${day.dow}</th>`).join('')}
-        </tr>
-      `;
-
-      list.forEach(colab => {
-        colab.diasMes = colab.diasMes || {};
-        const diasObj = colab.diasMes[ym] || {};
-
-        const cellsHtml = dias.map(day => {
-          const val = String(diasObj[day.d] ?? '').trim().toUpperCase();
-          let cls = 'day-cell';
-          let text = val;
-
-          if (val === 'F' || val === 'FOLGA') {
-            cls += ' cell-folga';
-            text = '';
-          } else if (val === 'FB') {
-            cls += ' cell-fb';
-            text = 'FB';
-          } else if (val === 'FA') {
-            cls += ' cell-fa';
-            text = 'FA';
-          } else if (val === 'AT') {
-            cls += ' cell-at';
-            text = 'AT';
-          }
-
-          return `<td class="${cls}" onclick="cycleCell(${colab.id}, '${ym}', ${day.d})" title="${colab.nome} • Dia ${day.d}: ${val === 'F' ? 'Folga Semanal' : (val || 'Vazio')}">${text}</td>`;
-        }).join('');
-
-        html += `
-          <tr>
-            <td class="sticky-fb">${colab.fbSaldo !== undefined ? colab.fbSaldo : ''}</td>
-            <td class="sticky-name" title="${colab.nome}">
-              <div class="name-inner">
-                <span class="name-text">${colab.nome}</span>
-                <button type="button" class="btn-del-inline gestor-only" onclick="removeEscala(${colab.id})" title="Remover ${colab.nome}">×</button>
-              </div>
-            </td>
-            ${cellsHtml}
-          </tr>
-        `;
-      });
-
-      return html;
-    }
-
-    function renderEscala() {
-      const ym = escMesInput.value;
-      const { dias, tituloMes } = getMonthInfo(ym);
-      const table = document.getElementById('escalaMatrixTable');
-
-      const manha = escala.filter(c => c.turno !== 'Noite');
-      const noite = escala.filter(c => c.turno === 'Noite');
-
-      let html = `
-        <thead>
-          <tr class="row-title">
-            <th class="sticky-fb">FB</th>
-            <th class="sticky-name">${tituloMes}</th>
-            <th colspan="${dias.length}" style="text-align:left; padding-left:10px; font-size:10.5px;">
-              Clique em qualquer dia para alternar: Horário → Preto (Folga) → FB → FA → AT
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-      `;
-
-      if (manha.length) {
-        html += renderGroupRows('FUNCIONARIOS MANHÃ', manha, ym, dias);
-      }
-      if (noite.length) {
-        html += renderGroupRows('FUNCIONARIOS NOITE', noite, ym, dias);
-      }
-      if (!manha.length && !noite.length) {
-        html += `<tr><td colspan="${dias.length + 2}" class="empty-state">Nenhum colaborador cadastrado.</td></tr>`;
-      }
-
-      html += `</tbody>`;
-      table.innerHTML = html;
-
-      populateOcorrenciaSelects(ym, dias);
-      renderOcorrenciasEscala(ym);
-    }
-
-    function populateOcorrenciaSelects(ym, dias) {
-      const selColab = document.getElementById('escOcColab');
-      const selDia = document.getElementById('escOcDia');
-      if (!selColab || !selDia) return;
-
-      const prevColab = selColab.value;
-      const prevDia = selDia.value;
-
-      selColab.innerHTML = escala.map(c => `<option value="${c.id}">${c.nome} (${c.turno})</option>`).join('');
-      if (prevColab && escala.some(c => String(c.id) === prevColab)) {
-        selColab.value = prevColab;
-      }
-
-      selDia.innerHTML = dias.map(day => `<option value="${day.d}">Dia ${day.d} (${day.dow})</option>`).join('');
-      if (prevDia && Number(prevDia) <= dias.length) {
-        selDia.value = prevDia;
-      } else {
-        const currentDay = Math.min(today.getDate(), dias.length);
-        selDia.value = String(currentDay);
-      }
-    }
-
-    function renderOcorrenciasEscala(ym) {
-      const container = document.getElementById('listaOcorrenciasEscala');
-      if (!container) return;
-
-      const doMes = escalaRegistros.filter(r => r.ym === ym);
-      if (!doMes.length) {
-        container.innerHTML = '<div class="empty-state" style="padding:10px;">Nenhuma falta ou atestado lançado neste mês.</div>';
-        return;
-      }
-
-      const tipoLabel = {
-        FA: 'Falta (FA)',
-        AT: 'Atestado (AT)',
-        FB: 'Folga Bônus (FB)',
-        F: 'Folga Semanal'
-      };
-      const tipoCls = {
-        FA: 'tag-alta',
-        AT: 'tag-at',
-        FB: 'tag-baixa',
-        F: 'tag-turno'
-      };
-
-      container.innerHTML = doMes.map(r => `
-        <div class="list-item">
-          <div>
-            <span class="tag ${tipoCls[r.tipo] || 'tag-turno'}">${tipoLabel[r.tipo] || r.tipo}</span>
-            <span class="tag tag-turno">Dia ${r.dia}</span>
-            <h3 style="margin-top:2px;">${r.nome}</h3>
-            ${r.obs ? `<div class="muted">${r.obs}</div>` : ''}
-          </div>
-          <button type="button" class="btn-small" onclick="desfazerOcorrenciaEscala(${r.id})">Remover / Desfazer</button>
-        </div>
-      `).join('');
-    }
-
-    window.desfazerOcorrenciaEscala = (regId) => {
-      const reg = escalaRegistros.find(r => r.id === regId);
-      if (!reg) return;
-
-      const colab = escala.find(c => c.id === reg.colabId);
-      if (colab) {
-        colab.diasMes = colab.diasMes || {};
-        colab.diasMes[reg.ym] = colab.diasMes[reg.ym] || {};
-        colab.diasMes[reg.ym][reg.dia] = reg.valorAnterior || colab.horaPadrao || (colab.turno === 'Noite' ? '14' : '5');
-        save(ESCALA_KEY, escala);
-      }
-
-      escalaRegistros = escalaRegistros.filter(r => r.id !== regId);
-      save(ESCALA_OBS_KEY, escalaRegistros);
-      renderEscala();
-      showToast('Lançamento desfeito e célula restaurada!');
-    };
-
-    // Ciclo de clique: Horário -> Folga Semanal ('F' preto) -> 'FB' -> 'FA' -> 'AT' -> Horário padrão
-    window.cycleCell = (id, ym, dia) => {
-      if (!isGestorMode) return;
-      const colab = escala.find(c => c.id === id);
-      if (!colab) return;
-      colab.diasMes = colab.diasMes || {};
-      colab.diasMes[ym] = colab.diasMes[ym] || {};
-
-      const defaultHour = colab.horaPadrao || (colab.turno === 'Noite' ? '14' : '5');
-      const atual = String(colab.diasMes[ym][dia] ?? '').trim().toUpperCase();
-
-      if (atual === 'F' || atual === 'FOLGA') {
-        colab.diasMes[ym][dia] = 'FB';
-      } else if (atual === 'FB') {
-        colab.diasMes[ym][dia] = 'FA';
-      } else if (atual === 'FA') {
-        colab.diasMes[ym][dia] = 'AT';
-      } else if (atual === 'AT') {
-        colab.diasMes[ym][dia] = defaultHour;
-      } else {
-        colab.diasMes[ym][dia] = 'F';
-      }
-
-      save(ESCALA_KEY, escala);
-      renderEscala();
-    };
-
-    window.removeEscala = id => {
-      if (!isGestorMode) return;
-      escala = escala.filter(c => c.id !== id);
-      save(ESCALA_KEY, escala);
-      renderEscala();
-      showToast('Colaborador removido da escala.');
-    };
-
-    escMesInput.addEventListener('change', renderEscala);
-
-    document.getElementById('formOcorrenciaEscala').addEventListener('submit', e => {
-      e.preventDefault();
-      const ym = escMesInput.value;
-      const colabId = Number(document.getElementById('escOcColab').value);
-      const dia = Number(document.getElementById('escOcDia').value);
-      const tipo = document.getElementById('escOcTipo').value;
-      const obs = document.getElementById('escOcObs').value.trim();
-
-      const colab = escala.find(c => c.id === colabId);
-      if (!colab) return;
-
-      colab.diasMes = colab.diasMes || {};
-      colab.diasMes[ym] = colab.diasMes[ym] || {};
-      const valorAnterior = colab.diasMes[ym][dia] ?? (colab.horaPadrao || '5');
-
-      if (tipo === 'RESTAURAR') {
-        colab.diasMes[ym][dia] = colab.horaPadrao || (colab.turno === 'Noite' ? '14' : '5');
-        escalaRegistros = escalaRegistros.filter(r => !(r.ym === ym && r.colabId === colabId && r.dia === dia));
-        save(ESCALA_OBS_KEY, escalaRegistros);
-        showToast(`Horário padrão restaurado para ${colab.nome} (dia ${dia}).`);
-      } else {
-        colab.diasMes[ym][dia] = tipo;
-        escalaRegistros.unshift({
-          id: Date.now(),
-          ym,
-          colabId,
-          nome: colab.nome,
-          dia,
-          tipo,
-          obs,
-          valorAnterior
-        });
-        save(ESCALA_OBS_KEY, escalaRegistros);
-        showToast(`Lançado ${tipo} para ${colab.nome} no dia ${dia}!`);
-      }
-
-      save(ESCALA_KEY, escala);
-      document.getElementById('escOcObs').value = '';
-      renderEscala();
-    });
-
-    // Importador adaptado para ESCALA LOPO CAFE (.xlsx / .xls / .csv) com cellStyles: true
-    document.getElementById('uploadEscala').addEventListener('change', function(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-
-      const reader = new FileReader();
-      reader.onload = function(evt) {
-        try {
-          const data = new Uint8Array(evt.target.result);
-          const workbook = XLSX.read(data, { type: 'array', cellStyles: true });
-
-          const [ano, mes] = escMesInput.value.split('-');
-          const siglas = ['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
-          const nomeAbaAlvo = siglas[Number(mes) - 1] + ano.slice(-2);
-
-          const abaEscolhida = workbook.SheetNames.find(n => n.toUpperCase().includes(nomeAbaAlvo)) || workbook.SheetNames[0];
-          const sheet = workbook.Sheets[abaEscolhida];
-          const range = XLSX.utils.decode_range(sheet['!ref'] || 'A1:AG30');
-
-          let turnoAtual = 'Manhã';
-          const novaEscala = [];
-
-          for (let r = range.s.r; r <= range.e.r; r++) {
-            const cellB = sheet[XLSX.utils.encode_cell({ r, c: 1 })];
-            const colB = cellB ? String(cellB.v ?? '').trim().toUpperCase() : '';
-
-            if (colB.includes('FUNCIONARIOS MANH')) { turnoAtual = 'Manhã'; continue; }
-            if (colB.includes('FUNCIONARIOS NOITE')) { turnoAtual = 'Noite'; continue; }
-
-            if (!colB || colB === 'T' || colB === 'Q' || colB === 'S' || colB === 'D' || colB.includes('ESCALA ')) {
-              continue;
-            }
-
-            const cellA = sheet[XLSX.utils.encode_cell({ r, c: 0 })];
-            const fbSaldo = cellA && cellA.v !== undefined ? String(cellA.v).trim() : '';
-            const diasObj = {};
-            let temAlgumDado = false;
-
-            for (let d = 1; d <= 31; d++) {
-              const addr = XLSX.utils.encode_cell({ r, c: d + 1 });
-              const cell = sheet[addr];
-              const rawVal = cell && cell.v !== undefined ? String(cell.v).trim().toUpperCase() : '';
-
-              // Tenta detectar preenchimento preto no Excel (rgb = 000000)
-              const fillColor = cell?.s?.fgColor?.rgb || cell?.s?.bgColor?.rgb || '';
-              const isBlackFill = typeof fillColor === 'string' && fillColor.endsWith('000000');
-
-              if (isBlackFill || rawVal === '' || rawVal === 'F' || rawVal === 'FOLGA') {
-                diasObj[d] = 'F';
-              } else {
-                diasObj[d] = rawVal;
-                temAlgumDado = true;
-              }
-            }
-
-            if (temAlgumDado) {
-              novaEscala.push({
-                id: Date.now() + r,
-                nome: colB,
-                turno: turnoAtual,
-                fbSaldo,
-                horaPadrao: turnoAtual === 'Noite' ? '14' : '5',
-                diasMes: { [escMesInput.value]: diasObj }
-              });
-            }
-          }
-
-          if (novaEscala.length > 0) {
-            escala = novaEscala;
-            save(ESCALA_KEY, escala);
-            renderEscala();
-            showToast(`Aba "${abaEscolhida}" importada! (${novaEscala.length} colaboradores)`);
-          } else {
-            showToast('Não encontrei dados de funcionários nessa aba.');
-          }
-        } catch (err) {
-          console.error(err);
-          showToast('Erro ao ler a planilha. Verifique o formato.');
-        } finally {
-          e.target.value = '';
-        }
-      };
-
-      reader.readAsArrayBuffer(file);
-    });
-
-    // ==========================================
-    // 3. LIVRO DE OCORRÊNCIAS
-    // ==========================================
-    let ocorrencias = load('lopo_ocorrencias', []);
-
-    function renderOcorrencias() {
-      const container = document.getElementById('listaOcorrencias');
-      if (!ocorrencias.length) {
-        container.innerHTML = '<div class="empty-state">Nenhuma ocorrência registrada ainda.</div>';
-        return;
-      }
-      container.innerHTML = ocorrencias.map(oc => {
-        const cls = oc.prioridade === 'Alta' ? 'tag-alta' : oc.prioridade === 'Média' ? 'tag-media' : 'tag-baixa';
-        return `
-          <div class="list-item">
-            <div>
-              <span class="tag ${cls}">${oc.prioridade}</span>
-              <span class="tag tag-turno">${oc.turno}</span>
-              <p style="font-size:0.9rem; margin: 4px 0;">${oc.texto}</p>
-              <div class="muted">${oc.autor} • ${oc.data}</div>
-            </div>
-            <button class="btn-small gestor-only" onclick="removeOcorrencia(${oc.id})">Excluir</button>
-          </div>
-        `;
-      }).join('');
-    }
-
-    window.removeOcorrencia = id => {
-      ocorrencias = ocorrencias.filter(o => o.id !== id);
-      save('lopo_ocorrencias', ocorrencias);
-      renderOcorrencias();
-    };
-
-    document.getElementById('formOcorrencia').addEventListener('submit', e => {
-      e.preventDefault();
-      ocorrencias.unshift({
-        id: Date.now(),
-        turno: document.getElementById('ocTurno').value,
-        prioridade: document.getElementById('ocPrioridade').value,
-        autor: document.getElementById('ocAutor').value.trim(),
-        texto: document.getElementById('ocTexto').value.trim(),
-        data: new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
-      });
-      save('lopo_ocorrencias', ocorrencias);
-      e.target.reset();
-      renderOcorrencias();
-      showToast('Ocorrência registrada!');
-    });
-
-    // ==========================================
-    // 4. CONTROLE DE DESPERDÍCIOS
+    // 4. CONTROLE DE DESPERDÍCIOS (SIMPLIFICADO)
     // ==========================================
     let desperdicios = load('lopo_desperdicios', []);
 
     function renderDesperdicios() {
       const container = document.getElementById('listaDesperdicios');
-      const total = desperdicios.reduce((sum, d) => sum + (d.qtd * d.valor), 0);
-      document.getElementById('totalPerdas').textContent =
-        total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      const totalUn = desperdicios.reduce((sum, d) => sum + (Number(d.qtd) || 0), 0);
+      document.getElementById('totalPerdas').textContent = `${totalUn} un`;
 
       if (!desperdicios.length) {
         container.innerHTML = '<div class="empty-state">Nenhuma perda registrada.</div>';
         return;
       }
-      container.innerHTML = desperdicios.map(d => {
-        const sub = (d.qtd * d.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-        return `
-          <div class="list-item">
-            <div>
-              <span class="tag tag-media">${d.motivo}</span>
-              <h3>${d.item}</h3>
-              <div class="muted">${d.qtd}x • Total: <strong>${sub}</strong> • ${d.data}</div>
-            </div>
-            <button class="btn-small gestor-only" onclick="removeDesperdicio(${d.id})">Excluir</button>
+      container.innerHTML = desperdicios.map(d => `
+        <div class="list-item">
+          <div>
+            <span class="tag tag-turno">${d.turno || '—'}</span>
+            <span class="tag tag-media">${d.qtd} un</span>
+            <h3>${d.item}</h3>
+            <div class="muted">Resp.: <strong>${d.resp || '—'}</strong> • ${d.data}</div>
           </div>
-        `;
-      }).join('');
+          <button class="btn-small gestor-only" onclick="removeDesperdicio(${d.id})">Excluir</button>
+        </div>
+      `).join('');
     }
 
     window.removeDesperdicio = id => {
@@ -1964,9 +1544,9 @@
       desperdicios.unshift({
         id: Date.now(),
         item: document.getElementById('despItem').value.trim(),
-        qtd: Number(document.getElementById('despQtd').value),
-        valor: Number(document.getElementById('despValor').value),
-        motivo: document.getElementById('despMotivo').value,
+        qtd: Number(document.getElementById('despQtd').value) || 0,
+        turno: document.getElementById('despTurno').value,
+        resp: document.getElementById('despResp').value.trim(),
         data: new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
       });
       save('lopo_desperdicios', desperdicios);
@@ -2038,6 +1618,7 @@
     // Inicialização ao carregar
     applyModeUI();
     initFirebaseFromStorage();
+    setAutoSyncText(fbDb ? '✅ Firebase conectado' : '☁️ Backup local ativo');
     updateLastBackupLabel();
     renderMetas();
     renderEscala();
