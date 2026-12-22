@@ -1116,8 +1116,6 @@
       </div>
     </section>
 
-    <!-- 4. CONTROLE DE DESPERDÍCIOS -->
-    <section id="tab-desperdicios" class="tab-section">
     <!-- 4. CONTROLE DE DESPERDÍCIOS (ABERTO PARA EQUIPE E GESTOR) -->
     <section id="tab-desperdicios" class="tab-section">
       <div class="summary-strip" style="background: var(--danger);">
@@ -1355,19 +1353,32 @@
     // ==========================================
     const FB_CONFIG_KEY = 'lopo_fb_config';
     const FB_LAST_BACKUP_KEY = 'lopo_last_backup_at';
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDhZs48qi87J_wLihoyRb9F7Yu2337kiCE",
+      authDomain: "sistema-lopo-cafe.firebaseapp.com",
+      projectId: "sistema-lopo-cafe",
+      storageBucket: "sistema-lopo-cafe.firebasestorage.app",
+      messagingSenderId: "286876419201",
+      appId: "1:286876419201:web:4c60c36ef58736e0b23980",
+      measurementId: "G-9G1MG5V1Z0"
+    };
     let fbDb = null;
 
     function initFirebaseFromStorage() {
       const pill = document.getElementById('fbStatusPill');
       const raw = localStorage.getItem(FB_CONFIG_KEY);
-      if (!raw) {
-        fbDb = null;
-        pill.textContent = 'Firebase não configurado';
-        pill.classList.add('warn');
-        return false;
+      let cfg = DEFAULT_FIREBASE_CONFIG;
+      if (raw) {
+        try {
+          cfg = JSON.parse(raw);
+        } catch (err) {
+          console.error('Erro ao ler config salva, usando padrão:', err);
+          cfg = DEFAULT_FIREBASE_CONFIG;
+        }
+      } else {
+        localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(DEFAULT_FIREBASE_CONFIG));
       }
       try {
-        const cfg = JSON.parse(raw);
         if (!firebase.apps.length) {
           firebase.initializeApp(cfg);
         }
@@ -1857,14 +1868,19 @@
 
             const diasObj = {};
             let horaPadrao = turnoAtual === 'Noite' ? '14' : '5';
+            let temAlgumDado = false;
             for (let d = 1; d <= 31; d++) {
               const v = String(row[d + 1] ?? '').trim().toUpperCase();
               if (v) {
                 diasObj[d] = v;
+                temAlgumDado = true;
                 if (/^\d+$/.test(v)) horaPadrao = v;
+              } else {
+                // Célula vazia na planilha = folga semanal (preto sólido)
+                diasObj[d] = 'F';
               }
             }
-            if (Object.keys(diasObj).length > 0) {
+            if (temAlgumDado) {
               novaEscala.push({
                 id: Date.now() + r,
                 nome: String(row[1]).trim(),
