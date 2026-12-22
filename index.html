@@ -1856,12 +1856,35 @@
       reader.onload = function(evt) {
         try {
           const data = new Uint8Array(evt.target.result);
-          const workbook = XLSX.read(data, { type: 'array' });
+          // cellStyles: true permite ler a cor de fundo das células (ex: preto sólido das folgas semanais)
+          const workbook = XLSX.read(data, { type: 'array', cellStyles: true });
           const [ano, mes] = (escMesInput.value || '2026-12').split('-');
           const siglas = ['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
           const alvo = siglas[Number(mes) - 1] + ano.slice(-2);
           const aba = workbook.SheetNames.find(n => n.toUpperCase().includes(alvo)) || workbook.SheetNames[0];
-          const rows = XLSX.utils.sheet_to_json(workbook.Sheets[aba], { header: 1, defval: '' });
+          const sheet = workbook.Sheets[aba];
+          const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+
+          // Verifica se a célula tem fundo preto/escuro no Excel (mesmo que tenha um número oculto dentro)
+          const isDarkCell = (r, c) => {
+            const addr = XLSX.utils.encode_cell({ r, c });
+            const cell = sheet[addr];
+            if (!cell || !cell.s) return false;
+            const fg = cell.s.fgColor || cell.s.bgColor || (cell.s.fill && cell.s.fill.fgColor);
+            if (!fg) return false;
+            const rgb = String(fg.rgb || '').replace(/^#/, '').toUpperCase();
+            if (rgb.length >= 6) {
+              const hex = rgb.slice(-6);
+              const rr = parseInt(hex.slice(0, 2), 16);
+              const gg = parseInt(hex.slice(2, 4), 16);
+              const bb = parseInt(hex.slice(4, 6), 16);
+              // Considera preto/cinza muito escuro (luminância baixa)
+              if ((rr + gg + bb) / 3 < 80) return true;
+            }
+            // No tema padrão do Excel, theme === 1 é preto
+            if (fg.theme === 1 && (fg.tint === undefined || fg.tint <= 0.1)) return true;
+            return false;
+          };
 
           let turnoAtual = 'Manhã';
           const novaEscala = [];
@@ -1876,14 +1899,17 @@
             let horaPadrao = turnoAtual === 'Noite' ? '14' : '5';
             let temAlgumDado = false;
             for (let d = 1; d <= 31; d++) {
-              const v = String(row[d + 1] ?? '').trim().toUpperCase();
-              if (v) {
+              const colIdx = d + 1;
+              const v = String(row[colIdx] ?? '').trim().toUpperCase();
+              const preta = isDarkCell(r, colIdx);
+              if (preta || !v) {
+                // Célula pintada de preto ou vazia na planilha = folga semanal
+                diasObj[d] = 'F';
+                if (preta) temAlgumDado = true;
+              } else {
                 diasObj[d] = v;
                 temAlgumDado = true;
                 if (/^\d+$/.test(v)) horaPadrao = v;
-              } else {
-                // Célula vazia na planilha = folga semanal (preto sólido)
-                diasObj[d] = 'F';
               }
             }
             if (temAlgumDado) {
