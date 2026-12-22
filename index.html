@@ -746,6 +746,17 @@
     /* Folga Semanal: PRETO SÓLIDO (#000000) idêntico ao Excel */
     td.day-cell.cell-folga {
       background: #000000;
+      color: #000000;
+    }
+
+    /* FB: Folga Bônus */
+    td.day-cell.cell-fb {
+      background: #d9ead3;
+      color: #1f4d3a;
+      font-weight: 800;
+      font-size: 10px;
+    }
+
     /* FA: Falta */
     td.day-cell.cell-fa {
       background: #f4cccc;
@@ -760,6 +771,33 @@
       color: #1f4e79;
       font-weight: 800;
       font-size: 10px;
+    }
+
+    /* Régua / Destaque cruzado de linha (colaborador) e coluna (dia) */
+    table.excel-matrix tr.row-highlight td.sticky-fb,
+    table.excel-matrix tr.row-highlight td.sticky-name {
+      background: #ffe599 !important;
+      color: #000 !important;
+    }
+
+    table.excel-matrix tr.row-highlight td.day-cell:not(.cell-folga):not(.cell-fb):not(.cell-fa):not(.cell-at) {
+      background: #fff9e6;
+    }
+
+    table.excel-matrix th.col-highlight {
+      background: #ffe599 !important;
+      color: #000 !important;
+    }
+
+    table.excel-matrix td.col-highlight:not(.cell-folga):not(.cell-fb):not(.cell-fa):not(.cell-at) {
+      background: #fff9e6;
+    }
+
+    table.excel-matrix td.day-cell.cross-highlight {
+      outline: 2px solid #c58b4e;
+      outline-offset: -2px;
+      position: relative;
+      z-index: 5;
     }
 
     .tag-at {
@@ -1130,7 +1168,7 @@
         <div id="listaPops"></div>
       </div>
 
-      <div class="card gestor-only">
+      <div class="card">
         <h2>Adicionar Novo POP</h2>
         <form id="formPop">
           <label for="popTitulo">Título do POP</label>
@@ -1205,6 +1243,19 @@
       const el = document.getElementById('toast');
       el.textContent = msg;
       el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('show');
+      }, 2800);
+    }
+
+    // Data atual no cabeçalho
+    const todayBadge = document.getElementById('todayBadge');
+    if (todayBadge) {
+      const now = new Date();
+      todayBadge.textContent = now.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+    }
+
     // Navegação entre abas (Menu Lateral)
     const navButtons = document.querySelectorAll('.sidebar-nav button');
     const sections = document.querySelectorAll('.tab-section');
@@ -1506,6 +1557,390 @@
 
     // ==========================================
     // 1. PAINEL DE METAS
+    // ==========================================
+    let metas = load('lopo_metas', { manha: 0, noite: 0, alvoManha: 840, alvoNoite: 360 });
+
+    function renderMetas() {
+      const pctM = Math.min(999, Math.round((metas.manha / (metas.alvoManha || 1)) * 100));
+      const pctN = Math.min(999, Math.round((metas.noite / (metas.alvoNoite || 1)) * 100));
+      const totalAtual = metas.manha + metas.noite;
+      const totalAlvo = metas.alvoManha + metas.alvoNoite;
+      const pctT = Math.min(999, Math.round((totalAtual / (totalAlvo || 1)) * 100));
+
+      document.getElementById('metaManhaPct').textContent = pctM + '%';
+      document.getElementById('metaManhaAtual').textContent = metas.manha;
+      document.getElementById('metaManhaAlvo').textContent = metas.alvoManha;
+      const barM = document.getElementById('metaManhaBar');
+      barM.style.width = Math.min(100, pctM) + '%';
+      barM.classList.toggle('done', pctM >= 100);
+
+      document.getElementById('metaNoitePct').textContent = pctN + '%';
+      document.getElementById('metaNoiteAtual').textContent = metas.noite;
+      document.getElementById('metaNoiteAlvo').textContent = metas.alvoNoite;
+      const barN = document.getElementById('metaNoiteBar');
+      barN.style.width = Math.min(100, pctN) + '%';
+      barN.classList.toggle('done', pctN >= 100);
+
+      document.getElementById('metaTotalAtual').textContent = totalAtual;
+      document.getElementById('metaTotalAlvo').textContent = totalAlvo;
+      document.getElementById('metaTotalPct').textContent = pctT + '%';
+
+      document.getElementById('inputManha').value = metas.manha || '';
+      document.getElementById('inputNoite').value = metas.noite || '';
+      document.getElementById('alvoManha').value = metas.alvoManha;
+      document.getElementById('alvoNoite').value = metas.alvoNoite;
+    }
+
+    document.getElementById('formMetas').addEventListener('submit', e => {
+      e.preventDefault();
+      metas = {
+        manha: Number(document.getElementById('inputManha').value) || 0,
+        noite: Number(document.getElementById('inputNoite').value) || 0,
+        alvoManha: Number(document.getElementById('alvoManha').value) || 840,
+        alvoNoite: Number(document.getElementById('alvoNoite').value) || 360
+      };
+      save('lopo_metas', metas);
+      renderMetas();
+      showToast('Metas atualizadas!');
+    });
+
+    // ==========================================
+    // 2. ESCALA MENSAL (MATRIZ ESTILO EXCEL)
+    // ==========================================
+    const ESCALA_KEY = 'lopo_escala';
+    const ESCALA_OBS_KEY = 'lopo_escala_obs';
+    const escMesInput = document.getElementById('escMes');
+
+    let escala = load(ESCALA_KEY, [
+      { id: 1, nome: 'VITORIO TOLENTINO', turno: 'Manhã', fb: '', horaPadrao: '7', diasMes: { '2026-12': { 1:'7',2:'7',3:'7',4:'7',5:'F',6:'F',7:'7',8:'7',9:'7',10:'7',11:'7',12:'F',13:'F',14:'7',15:'7',16:'5',17:'5',18:'7',19:'F',20:'F',21:'7',22:'7',23:'7',24:'7',25:'FB',26:'F',27:'F',28:'7',29:'7',30:'7',31:'7' } } },
+      { id: 2, nome: 'LIDER MARIA CLARA OLIVEIRA', turno: 'Manhã', fb: '', horaPadrao: '5', diasMes: { '2026-12': { 1:'F',2:'5',3:'5',4:'5',5:'5',6:'5',7:'F',8:'5',9:'5',10:'5',11:'5',12:'5',13:'F',14:'F',15:'F',16:'5',17:'5',18:'5',19:'5',20:'5',21:'F',22:'F',23:'5',24:'5',25:'5',26:'5',27:'5',28:'F',29:'F',30:'5',31:'5' } } },
+      { id: 3, nome: 'MYLENA SANTANA', turno: 'Manhã', fb: '', horaPadrao: '7', diasMes: { '2026-12': { 1:'7',2:'F',3:'F',4:'7',5:'7',6:'7',7:'7',8:'FB',9:'F',10:'F',11:'7',12:'7',13:'7',14:'7',15:'7',16:'F',17:'F',18:'7',19:'7',20:'7',21:'7',22:'7',23:'F',24:'F',25:'7',26:'7',27:'F',28:'7',29:'7',30:'F',31:'7' } } },
+      { id: 4, nome: 'ITALO FRANCISCO', turno: 'Manhã', fb: '', horaPadrao: '6', diasMes: { '2026-12': { 1:'6',2:'F',3:'F',4:'6',5:'5',6:'F',7:'6',8:'FB',9:'F',10:'6',11:'6',12:'5',13:'5',14:'6',15:'6',16:'F',17:'F',18:'6',19:'5',20:'6',21:'5',22:'5',23:'F',24:'F',25:'FB',26:'5',27:'5',28:'5',29:'F',30:'F',31:'5' } } },
+      { id: 5, nome: 'ANA PAULA EVA', turno: 'Manhã', fb: '', horaPadrao: '5', diasMes: { '2026-12': { 1:'5',2:'5',3:'5',4:'F',5:'F',6:'5',7:'5',8:'5',9:'5',10:'5',11:'F',12:'F',13:'F',14:'5',15:'5',16:'5',17:'5',18:'FB',19:'F',20:'5',21:'5',22:'5',23:'5',24:'5',25:'F',26:'F',27:'5',28:'5',29:'5',30:'5',31:'F' } } },
+      { id: 6, nome: 'LIDER GEOVANA COSTA', turno: 'Noite', fb: '0', horaPadrao: '14', diasMes: { '2026-12': { 1:'14',2:'14',3:'14',4:'F',5:'F',6:'14',7:'14',8:'14',9:'14',10:'14',11:'F',12:'F',13:'5',14:'14',15:'14',16:'14',17:'14',18:'F',19:'F',20:'F',21:'14',22:'14',23:'14',24:'FB',25:'FB',26:'F',27:'14',28:'14',29:'14',30:'14',31:'14' } } },
+      { id: 7, nome: 'FRANCISCA MACHADO', turno: 'Noite', fb: '1', horaPadrao: '14', diasMes: { '2026-12': { 1:'F',2:'14',3:'14',4:'14',5:'14',6:'F',7:'F',8:'FB',9:'14',10:'14',11:'14',12:'14',13:'14',14:'F',15:'F',16:'14',17:'14',18:'14',19:'14',20:'14',21:'F',22:'F',23:'14',24:'14',25:'14',26:'14',27:'14',28:'14',29:'F',30:'14',31:'F' } } },
+      { id: 8, nome: 'THIAGO SOARES', turno: 'Noite', fb: '1', horaPadrao: '14', diasMes: { '2026-12': { 1:'14',2:'F',3:'F',4:'14',5:'14',6:'14',7:'14',8:'14',9:'F',10:'F',11:'14',12:'14',13:'14',14:'14',15:'14',16:'F',17:'F',18:'14',19:'14',20:'14',21:'14',22:'14',23:'F',24:'14',25:'14',26:'14',27:'F',28:'F',29:'14',30:'F',31:'14' } } }
+    ]);
+
+    let escalaRegistros = load(ESCALA_OBS_KEY, []);
+
+    function getMonthMeta(ym) {
+      const [y, m] = ym.split('-').map(Number);
+      const diasNoMes = new Date(y, m, 0).getDate();
+      const nomeMes = new Date(y, m - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }).toUpperCase();
+      const dias = [];
+      for (let d = 1; d <= diasNoMes; d++) {
+        const dt = new Date(y, m - 1, d);
+        const dow = dt.toLocaleDateString('pt-BR', { weekday: 'narrow' }).toUpperCase();
+        dias.push({ d, dow });
+      }
+      return { diasNoMes, nomeMes, dias };
+    }
+
+    function renderEscala() {
+      const ym = escMesInput.value || '2026-12';
+      const { diasNoMes, nomeMes, dias } = getMonthMeta(ym);
+      const table = document.getElementById('escalaMatrixTable');
+
+      const headerDays = dias.map(day => `<th class="day-col" data-day="${day.d}">${day.d}</th>`).join('');
+      const headerDows = dias.map(day => `<th class="day-col" data-day="${day.d}">${day.dow}</th>`).join('');
+
+      const buildRows = (lista) => lista.map(colab => {
+        const dMap = (colab.diasMes && colab.diasMes[ym]) ? colab.diasMes[ym] : {};
+        const cells = dias.map(day => {
+          const val = String(dMap[day.d] ?? '').trim().toUpperCase();
+          let cls = 'day-cell';
+          let txt = val;
+          if (!val || val === 'F' || val === 'FOLGA') { cls += ' cell-folga'; txt = ''; }
+          else if (val === 'FB') cls += ' cell-fb';
+          else if (val === 'FA') cls += ' cell-fa';
+          else if (val === 'AT') cls += ' cell-at';
+          return `<td class="${cls}" data-day="${day.d}" onclick="cycleEscalaCell(${colab.id}, '${ym}', ${day.d})">${txt}</td>`;
+        }).join('');
+        return `
+          <tr data-colab="${colab.id}">
+            <td class="sticky-fb">${colab.fb ?? ''}</td>
+            <td class="sticky-name" title="${colab.nome}">${colab.nome}</td>
+            ${cells}
+          </tr>
+        `;
+      }).join('');
+
+      const manha = escala.filter(c => c.turno !== 'Noite');
+      const noite = escala.filter(c => c.turno === 'Noite');
+
+      table.innerHTML = `
+        <thead>
+          <tr class="row-title">
+            <th class="sticky-fb">FB</th>
+            <th class="sticky-name">ESCALA ${nomeMes}</th>
+            <th colspan="${diasNoMes}"></th>
+          </tr>
+          <tr class="row-group">
+            <th class="sticky-fb">FOLGA</th>
+            <th class="sticky-name">FUNCIONÁRIOS MANHÃ</th>
+            ${headerDays}
+          </tr>
+          <tr class="row-dow">
+            <th class="sticky-fb"></th>
+            <th class="sticky-name"></th>
+            ${headerDows}
+          </tr>
+        </thead>
+        <tbody>
+          ${buildRows(manha)}
+          <tr class="row-group">
+            <th class="sticky-fb">FOLGA</th>
+            <th class="sticky-name">FUNCIONÁRIOS NOITE</th>
+            ${headerDays}
+          </tr>
+          <tr class="row-dow">
+            <th class="sticky-fb"></th>
+            <th class="sticky-name"></th>
+            ${headerDows}
+          </tr>
+          ${buildRows(noite)}
+        </tbody>
+      `;
+
+      // Régua de destaque (hover/toque na linha e coluna da escala)
+      const clearRuler = () => {
+        table.querySelectorAll('.row-highlight, .col-highlight, .cross-highlight')
+          .forEach(el => el.classList.remove('row-highlight', 'col-highlight', 'cross-highlight'));
+      };
+      const applyRuler = (cell) => {
+        clearRuler();
+        const day = cell.dataset.day;
+        const row = cell.closest('tr');
+        if (row && row.dataset.colab) row.classList.add('row-highlight');
+        if (day) {
+          table.querySelectorAll(`[data-day="${day}"]`).forEach(el => el.classList.add('col-highlight'));
+        }
+        cell.classList.add('cross-highlight');
+      };
+      table.querySelectorAll('td.day-cell').forEach(cell => {
+        cell.addEventListener('mouseenter', () => applyRuler(cell));
+      });
+      table.addEventListener('mouseleave', clearRuler);
+
+      // Atualiza selects de lançamento de Falta/Atestado
+      const selColab = document.getElementById('escOcColab');
+      const selDia = document.getElementById('escOcDia');
+      if (selColab) {
+        selColab.innerHTML = escala.map(c => `<option value="${c.id}">${c.nome} (${c.turno})</option>`).join('');
+      }
+      if (selDia) {
+        selDia.innerHTML = dias.map(day => `<option value="${day.d}">Dia ${day.d} (${day.dow})</option>`).join('');
+      }
+
+      renderOcorrenciasEscala(ym);
+    }
+
+    function renderOcorrenciasEscala(ym) {
+      const container = document.getElementById('listaOcorrenciasEscala');
+      if (!container) return;
+      const filtrados = escalaRegistros.filter(r => r.ym === ym);
+      if (!filtrados.length) {
+        container.innerHTML = '<div class="empty-state">Nenhuma falta ou atestado lançado neste mês.</div>';
+        return;
+      }
+      container.innerHTML = filtrados.map(r => {
+        const cls = r.tipo === 'AT' ? 'tag-at' : (r.tipo === 'FA' ? 'tag-alta' : 'tag-turno');
+        return `
+          <div class="list-item">
+            <div>
+              <span class="tag ${cls}">${r.tipo}</span>
+              <h3>${r.nome} — Dia ${r.dia}</h3>
+              <div class="muted">${r.obs || 'Sem observação'} • ${r.data}</div>
+            </div>
+            <button class="btn-small" onclick="desfazerOcorrenciaEscala(${r.id})">Desfazer</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.cycleEscalaCell = (id, ym, dia) => {
+      if (!isGestorMode) return;
+      const colab = escala.find(c => c.id === id);
+      if (!colab) return;
+      colab.diasMes = colab.diasMes || {};
+      colab.diasMes[ym] = colab.diasMes[ym] || {};
+      const padrao = colab.horaPadrao || (colab.turno === 'Noite' ? '14' : '5');
+      const atual = String(colab.diasMes[ym][dia] ?? '').trim().toUpperCase();
+
+      if (!atual || atual === 'F' || atual === 'FOLGA') colab.diasMes[ym][dia] = 'FB';
+      else if (atual === 'FB') colab.diasMes[ym][dia] = 'FA';
+      else if (atual === 'FA') colab.diasMes[ym][dia] = 'AT';
+      else if (atual === 'AT') colab.diasMes[ym][dia] = padrao;
+      else colab.diasMes[ym][dia] = 'F';
+
+      save(ESCALA_KEY, escala);
+      renderEscala();
+    };
+
+    window.desfazerOcorrenciaEscala = (regId) => {
+      const reg = escalaRegistros.find(r => r.id === regId);
+      if (reg) {
+        const colab = escala.find(c => c.id === reg.colabId);
+        if (colab && colab.diasMes && colab.diasMes[reg.ym]) {
+          colab.diasMes[reg.ym][reg.dia] = reg.valorAnterior;
+          save(ESCALA_KEY, escala);
+        }
+      }
+      escalaRegistros = escalaRegistros.filter(r => r.id !== regId);
+      save(ESCALA_OBS_KEY, escalaRegistros);
+      renderEscala();
+      showToast('Lançamento desfeito!');
+    };
+
+    escMesInput.addEventListener('change', renderEscala);
+
+    document.getElementById('formOcorrenciaEscala').addEventListener('submit', e => {
+      e.preventDefault();
+      const ym = escMesInput.value || '2026-12';
+      const colabId = Number(document.getElementById('escOcColab').value);
+      const dia = Number(document.getElementById('escOcDia').value);
+      const tipo = document.getElementById('escOcTipo').value;
+      const obs = document.getElementById('escOcObs').value.trim();
+
+      const colab = escala.find(c => c.id === colabId);
+      if (!colab) return;
+      colab.diasMes = colab.diasMes || {};
+      colab.diasMes[ym] = colab.diasMes[ym] || {};
+
+      const valorAnterior = colab.diasMes[ym][dia] ?? '';
+      const novoValor = tipo === 'RESTAURAR' ? (colab.horaPadrao || (colab.turno === 'Noite' ? '14' : '5')) : tipo;
+      colab.diasMes[ym][dia] = novoValor;
+
+      escalaRegistros.unshift({
+        id: Date.now(),
+        ym,
+        colabId,
+        nome: colab.nome,
+        dia,
+        tipo: novoValor,
+        obs,
+        valorAnterior,
+        data: new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+      });
+
+      save(ESCALA_KEY, escala);
+      save(ESCALA_OBS_KEY, escalaRegistros);
+      document.getElementById('escOcObs').value = '';
+      renderEscala();
+      showToast('Lançamento salvo na escala!');
+    });
+
+    // Importador SheetJS para ESCALA LOPO CAFE 2026.xlsx
+    document.getElementById('uploadEscala').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const [ano, mes] = (escMesInput.value || '2026-12').split('-');
+          const siglas = ['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
+          const alvo = siglas[Number(mes) - 1] + ano.slice(-2);
+          const aba = workbook.SheetNames.find(n => n.toUpperCase().includes(alvo)) || workbook.SheetNames[0];
+          const rows = XLSX.utils.sheet_to_json(workbook.Sheets[aba], { header: 1, defval: '' });
+
+          let turnoAtual = 'Manhã';
+          const novaEscala = [];
+          for (let r = 0; r < rows.length; r++) {
+            const row = rows[r];
+            const colB = String(row[1] || '').trim().toUpperCase();
+            if (colB.includes('FUNCIONARIOS MANH')) { turnoAtual = 'Manhã'; continue; }
+            if (colB.includes('FUNCIONARIOS NOITE')) { turnoAtual = 'Noite'; continue; }
+            if (!colB || colB === 'T' || colB === 'Q' || colB === 'S' || colB === 'D' || colB.includes('ESCALA ')) continue;
+
+            const diasObj = {};
+            let horaPadrao = turnoAtual === 'Noite' ? '14' : '5';
+            for (let d = 1; d <= 31; d++) {
+              const v = String(row[d + 1] ?? '').trim().toUpperCase();
+              if (v) {
+                diasObj[d] = v;
+                if (/^\d+$/.test(v)) horaPadrao = v;
+              }
+            }
+            if (Object.keys(diasObj).length > 0) {
+              novaEscala.push({
+                id: Date.now() + r,
+                nome: String(row[1]).trim(),
+                turno: turnoAtual,
+                fb: String(row[0] ?? '').trim(),
+                horaPadrao,
+                diasMes: { [escMesInput.value]: diasObj }
+              });
+            }
+          }
+          if (novaEscala.length) {
+            escala = novaEscala;
+            save(ESCALA_KEY, escala);
+            renderEscala();
+            showToast(`Aba "${aba}" importada! (${novaEscala.length} colaboradores)`);
+          } else {
+            showToast('Nenhum colaborador encontrado nessa aba.');
+          }
+        } catch (err) {
+          console.error(err);
+          showToast('Erro ao ler a planilha.');
+        }
+        e.target.value = '';
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+    // ==========================================
+    // 3. LIVRO DE OCORRÊNCIAS
+    // ==========================================
+    let ocorrencias = load('lopo_ocorrencias', []);
+
+    function renderOcorrencias() {
+      const container = document.getElementById('listaOcorrencias');
+      if (!ocorrencias.length) {
+        container.innerHTML = '<div class="empty-state">Nenhuma ocorrência registrada ainda.</div>';
+        return;
+      }
+      container.innerHTML = ocorrencias.map(oc => {
+        const cls = oc.prioridade === 'Alta' ? 'tag-alta' : oc.prioridade === 'Média' ? 'tag-media' : 'tag-baixa';
+        return `
+          <div class="list-item">
+            <div>
+              <span class="tag ${cls}">${oc.prioridade}</span>
+              <span class="tag tag-turno">${oc.turno}</span>
+              <p style="font-size:0.9rem; margin: 4px 0;">${oc.texto}</p>
+              <div class="muted">${oc.autor} • ${oc.data}</div>
+            </div>
+            <button class="btn-small" onclick="removeOcorrencia(${oc.id})">Excluir</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.removeOcorrencia = id => {
+      ocorrencias = ocorrencias.filter(o => o.id !== id);
+      save('lopo_ocorrencias', ocorrencias);
+      renderOcorrencias();
+    };
+
+    document.getElementById('formOcorrencia').addEventListener('submit', e => {
+      e.preventDefault();
+      ocorrencias.unshift({
+        id: Date.now(),
+        turno: document.getElementById('ocTurno').value,
+        prioridade: document.getElementById('ocPrioridade').value,
+        autor: document.getElementById('ocAutor').value.trim(),
+        texto: document.getElementById('ocTexto').value.trim(),
+        data: new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+      });
+      save('lopo_ocorrencias', ocorrencias);
+      e.target.reset();
+      renderOcorrencias();
+      showToast('Ocorrência registrada!');
+    });
+
     // ==========================================
     // 4. CONTROLE DE DESPERDÍCIOS (SIMPLIFICADO)
     // ==========================================
