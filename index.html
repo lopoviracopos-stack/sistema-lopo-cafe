@@ -744,9 +744,12 @@
     }
 
     /* Folga Semanal: PRETO SÓLIDO (#000000) idêntico ao Excel */
-    td.day-cell.cell-folga {
-      background: #000000;
-      color: #000000;
+    table.excel-matrix td.day-cell.cell-folga,
+    table.excel-matrix tr.row-highlight td.day-cell.cell-folga,
+    table.excel-matrix td.day-cell.cell-folga.col-highlight {
+      background: #000000 !important;
+      color: #000000 !important;
+      border-color: #222222 !important;
     }
 
     /* FB: Folga Bônus */
@@ -1662,7 +1665,10 @@
           const val = String(dMap[day.d] ?? '').trim().toUpperCase();
           let cls = 'day-cell';
           let txt = val;
-          if (!val || val === 'F' || val === 'FOLGA') { cls += ' cell-folga'; txt = ''; }
+          if (!val || val === 'F' || val === 'FOLGA' || val === 'FS' || val === '-') {
+            cls += ' cell-folga';
+            txt = '';
+          }
           else if (val === 'FB') cls += ' cell-fb';
           else if (val === 'FA') cls += ' cell-fa';
           else if (val === 'AT') cls += ' cell-at';
