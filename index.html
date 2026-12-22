@@ -4,8 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Portal do Gestor — Lopo Café</title>
-  <!-- Biblioteca SheetJS para leitura de planilhas Excel (.xlsx / .xls / .csv) direto no navegador -->
+  <!-- Biblioteca SheetJS (fallback para .xls / .csv) e ExcelJS (leitura fiel de cores/folgas em .xlsx) -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <!-- Firebase Compat SDK para Backup em Nuvem (Firestore) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -243,6 +244,23 @@
       background: #fff5e6;
       border-color: var(--accent);
       color: #8a561c;
+    }
+
+    .wa-btn {
+      border: 1px solid #1f7a4c;
+      background: #e6f6ed;
+      color: #155c37;
+      padding: 6px 10px;
+      border-radius: 20px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease;
+    }
+
+    .wa-btn:hover {
+      background: #d2eedf;
     }
 
     main {
@@ -803,6 +821,72 @@
       z-index: 5;
     }
 
+    /* Destaque automático da coluna do Dia de Hoje */
+    table.excel-matrix th.today-col {
+      background: #c58b4e !important;
+      color: #ffffff !important;
+    }
+
+    table.excel-matrix td.day-cell.today-col:not(.cell-folga):not(.cell-fb):not(.cell-fa):not(.cell-at) {
+      background: #fdf3e7;
+      box-shadow: inset 0 0 0 1px rgba(197, 139, 78, 0.55);
+    }
+
+    /* Card de Resumo Rápido de Hoje na Escala */
+    .today-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    @media (max-width: 768px) {
+      .today-summary-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .today-box {
+      background: #f8f6f2;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .today-box-title {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    .today-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .today-pill {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      background: #e7efe9;
+      color: var(--primary-dark);
+    }
+
+    .today-pill.noite {
+      background: #e6ebf5;
+      color: #1f3b6f;
+    }
+
+    .today-pill.folga {
+      background: #eceae6;
+      color: #444;
+    }
+
     .tag-at {
       background: #d9e2f3;
       color: #1f4e79;
@@ -960,6 +1044,7 @@
           </div>
         </div>
         <div class="header-actions">
+          <button type="button" id="btnResumoWa" class="wa-btn gestor-only" onclick="copiarResumoWhatsApp()">📋 Resumo WhatsApp</button>
           <button type="button" id="btnFirebaseBackup" class="backup-btn gestor-only" onclick="openBackupModal()">☁️ Firebase / Backup</button>
           <button type="button" id="btnToggleMode" class="mode-btn" onclick="handleModeToggle()">👁️ Modo Equipe</button>
           <div class="badge-date" id="todayBadge">--/--</div>
@@ -1040,6 +1125,26 @@
         <p class="muted gestor-only" style="margin-top:8px;">
           Toque em qualquer célula de dia para alternar: <strong>Horário → Folga Semanal (preto) → FB → FA → AT → Horário</strong>.
         </p>
+      </div>
+
+      <div class="card" id="escalaHojeCard" style="display:none;">
+        <h2>
+          <span>📌 Hoje na Escala (<span id="escalaHojeData">--/--</span>)</span>
+        </h2>
+        <div class="today-summary-grid">
+          <div class="today-box">
+            <div class="today-box-title">☀️ Manhã</div>
+            <div class="today-pills" id="hojeManhaList"></div>
+          </div>
+          <div class="today-box">
+            <div class="today-box-title">🌙 Noite</div>
+            <div class="today-pills" id="hojeNoiteList"></div>
+          </div>
+          <div class="today-box">
+            <div class="today-box-title">⬛ Folgas / Ausências</div>
+            <div class="today-pills" id="hojeFolgaList"></div>
+          </div>
+        </div>
       </div>
 
       <div class="card card-matrix">
@@ -1366,6 +1471,8 @@
       measurementId: "G-9G1MG5V1Z0"
     };
     let fbDb = null;
+    let fbUnsubscribe = null;
+    let isApplyingRemote = false;
 
     function initFirebaseFromStorage() {
       const pill = document.getElementById('fbStatusPill');
@@ -1428,12 +1535,75 @@
         }
         localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(parsed));
         if (initFirebaseFromStorage()) {
+          startRealtimeSync();
           showToast('Firebase conectado com sucesso!');
         }
       } catch (err) {
         showToast('Formato JSON inválido. Verifique as aspas e chaves.');
       }
     };
+
+    function applyCloudData(data) {
+      if (!data) return;
+      isApplyingRemote = true;
+      try {
+        if (data.metas) {
+          metas = data.metas;
+          localStorage.setItem('lopo_metas', JSON.stringify(metas));
+        }
+        if (Array.isArray(data.escala)) {
+          escala = data.escala;
+          localStorage.setItem(ESCALA_KEY, JSON.stringify(escala));
+        }
+        if (Array.isArray(data.escalaRegistros)) {
+          escalaRegistros = data.escalaRegistros;
+          localStorage.setItem(ESCALA_OBS_KEY, JSON.stringify(escalaRegistros));
+        }
+        if (Array.isArray(data.ocorrencias)) {
+          ocorrencias = data.ocorrencias;
+          localStorage.setItem('lopo_ocorrencias', JSON.stringify(ocorrencias));
+        }
+        if (Array.isArray(data.desperdicios)) {
+          desperdicios = data.desperdicios;
+          localStorage.setItem('lopo_desperdicios', JSON.stringify(desperdicios));
+        }
+        if (Array.isArray(data.pops)) {
+          pops = data.pops;
+          localStorage.setItem('lopo_pops', JSON.stringify(pops));
+        }
+        if (data.atualizadoLabel) {
+          localStorage.setItem(FB_LAST_BACKUP_KEY, data.atualizadoLabel);
+          updateLastBackupLabel();
+          setAutoSyncText(`✅ Sinc. ${data.atualizadoLabel.split(' ')[1] || ''}`);
+        }
+        renderMetas();
+        renderEscala();
+        renderOcorrencias();
+        renderDesperdicios();
+        renderPops(document.getElementById('buscaPop') ? document.getElementById('buscaPop').value : '');
+      } finally {
+        isApplyingRemote = false;
+      }
+    }
+
+    function startRealtimeSync() {
+      if (fbUnsubscribe) {
+        fbUnsubscribe();
+        fbUnsubscribe = null;
+      }
+      if (!fbDb) return;
+      fbUnsubscribe = fbDb.collection('portal_gestor').doc('dados_atuais').onSnapshot(
+        (doc) => {
+          if (doc.exists && !doc.metadata.hasPendingWrites) {
+            applyCloudData(doc.data());
+          }
+        },
+        (err) => {
+          console.error('Erro na sincronização em tempo real:', err);
+          setAutoSyncText('⚠️ Sem leitura nuvem');
+        }
+      );
+    }
 
     function collectBackupPayload() {
       const nowLabel = new Date().toLocaleString('pt-BR', {
@@ -1482,23 +1652,7 @@
           showToast('Nenhum backup encontrado em portal_gestor/dados_atuais.');
           return;
         }
-        const data = snap.data();
-        if (data.metas) { metas = data.metas; save('lopo_metas', metas); }
-        if (Array.isArray(data.escala)) { escala = data.escala; save(ESCALA_KEY, escala); }
-        if (Array.isArray(data.escalaRegistros)) { escalaRegistros = data.escalaRegistros; save(ESCALA_OBS_KEY, escalaRegistros); }
-        if (Array.isArray(data.ocorrencias)) { ocorrencias = data.ocorrencias; save('lopo_ocorrencias', ocorrencias); }
-        if (Array.isArray(data.desperdicios)) { desperdicios = data.desperdicios; save('lopo_desperdicios', desperdicios); }
-        if (Array.isArray(data.pops)) { pops = data.pops; save('lopo_pops', pops); }
-
-        if (data.atualizadoLabel) {
-          localStorage.setItem(FB_LAST_BACKUP_KEY, data.atualizadoLabel);
-          updateLastBackupLabel();
-        }
-        renderMetas();
-        renderEscala();
-        renderOcorrencias();
-        renderDesperdicios();
-        renderPops();
+        applyCloudData(snap.data());
         showToast('Dados restaurados do Firebase!');
       } catch (err) {
         console.error(err);
@@ -1549,6 +1703,7 @@
     }
 
     function scheduleAutoBackup() {
+      if (isApplyingRemote) return;
       if (!fbDb) {
         setAutoSyncText('☁️ Backup local ativo');
         return;
@@ -1568,6 +1723,76 @@
         }
       }, 1200);
     }
+
+    // Gera e copia o resumo formatado do dia para colar no WhatsApp
+    window.copiarResumoWhatsApp = async () => {
+      const now = new Date();
+      const dataBr = now.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+      const dataCurta = now.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+      const todayYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const todayDay = now.getDate();
+
+      const pctM = Math.round((metas.manha / (metas.alvoManha || 1)) * 100);
+      const pctN = Math.round((metas.noite / (metas.alvoNoite || 1)) * 100);
+      const totalAtual = metas.manha + metas.noite;
+      const totalAlvo = metas.alvoManha + metas.alvoNoite;
+      const pctT = Math.round((totalAtual / (totalAlvo || 1)) * 100);
+
+      const perdasHoje = desperdicios.filter(d => d.data === dataCurta);
+      const totalPerdasHoje = perdasHoje.reduce((s, d) => s + (Number(d.qtd) || 0), 0);
+      const linhasPerdas = perdasHoje.length
+        ? perdasHoje.map(d => `• ${d.item}: ${d.qtd} un (${d.turno} - ${d.resp || 'Equipe'})`).join('\n')
+        : '• Nenhuma perda registrada hoje.';
+
+      const ocRecentes = ocorrencias.slice(0, 5);
+      const linhasOc = ocRecentes.length
+        ? ocRecentes.map(o => `• [${o.prioridade} | ${o.turno}] ${o.texto} (${o.autor})`).join('\n')
+        : '• Nenhuma ocorrência registrada.';
+
+      const equipeHoje = [];
+      escala.forEach(c => {
+        const val = String((c.diasMes && c.diasMes[todayYm] && c.diasMes[todayYm][todayDay]) ?? '').trim().toUpperCase();
+        if (val && val !== 'F' && val !== 'FOLGA' && val !== 'FS' && val !== '-' && val !== 'FB' && val !== 'FA' && val !== 'AT') {
+          equipeHoje.push(`${c.nome.split(' ')[0]} (${val}h)`);
+        }
+      });
+
+      const texto = [
+        `☕ *RESUMO DO DIA — LOPO CAFÉ (Pier B)*`,
+        `📅 Data: ${dataBr}`,
+        ``,
+        `📊 *METAS*`,
+        `• Manhã: ${metas.manha}/${metas.alvoManha} (${pctM}%)`,
+        `• Noite: ${metas.noite}/${metas.alvoNoite} (${pctN}%)`,
+        `• *Total: ${totalAtual}/${totalAlvo} (${pctT}%)*`,
+        ``,
+        equipeHoje.length ? `👥 *EQUIPE DE HOJE*\n• ${equipeHoje.join(', ')}\n` : '',
+        `🗑️ *PERDAS DE HOJE (${totalPerdasHoje} un)*`,
+        linhasPerdas,
+        ``,
+        `📝 *ÚLTIMAS OCORRÊNCIAS*`,
+        linhasOc
+      ].filter(line => line !== '').join('\n');
+
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(texto);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = texto;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+        showToast('Resumo copiado! Agora é só colar no WhatsApp.');
+      } catch (err) {
+        console.error('Erro ao copiar resumo:', err);
+        showToast('Não foi possível copiar automaticamente.');
+      }
+    };
 
     // ==========================================
     // 1. PAINEL DE METAS
@@ -1656,14 +1881,19 @@
       const { diasNoMes, nomeMes, dias } = getMonthMeta(ym);
       const table = document.getElementById('escalaMatrixTable');
 
-      const headerDays = dias.map(day => `<th class="day-col" data-day="${day.d}">${day.d}</th>`).join('');
-      const headerDows = dias.map(day => `<th class="day-col" data-day="${day.d}">${day.dow}</th>`).join('');
+      const now = new Date();
+      const todayYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const todayDay = ym === todayYm ? now.getDate() : -1;
+
+      const headerDays = dias.map(day => `<th class="day-col${day.d === todayDay ? ' today-col' : ''}" data-day="${day.d}">${day.d}</th>`).join('');
+      const headerDows = dias.map(day => `<th class="day-col${day.d === todayDay ? ' today-col' : ''}" data-day="${day.d}">${day.dow}</th>`).join('');
 
       const buildRows = (lista) => lista.map(colab => {
         const dMap = (colab.diasMes && colab.diasMes[ym]) ? colab.diasMes[ym] : {};
         const cells = dias.map(day => {
           const val = String(dMap[day.d] ?? '').trim().toUpperCase();
           let cls = 'day-cell';
+          if (day.d === todayDay) cls += ' today-col';
           let txt = val;
           if (!val || val === 'F' || val === 'FOLGA' || val === 'FS' || val === '-') {
             cls += ' cell-folga';
@@ -1750,7 +1980,44 @@
         selDia.innerHTML = dias.map(day => `<option value="${day.d}">Dia ${day.d} (${day.dow})</option>`).join('');
       }
 
+      renderEscalaHoje(ym, todayDay);
       renderOcorrenciasEscala(ym);
+    }
+
+    function renderEscalaHoje(ym, todayDay) {
+      const card = document.getElementById('escalaHojeCard');
+      if (!card) return;
+      if (todayDay < 1) {
+        card.style.display = 'none';
+        return;
+      }
+      card.style.display = 'block';
+      const now = new Date();
+      document.getElementById('escalaHojeData').textContent =
+        now.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' });
+
+      const manhaList = [];
+      const noiteList = [];
+      const folgaList = [];
+
+      escala.forEach(c => {
+        const dMap = (c.diasMes && c.diasMes[ym]) ? c.diasMes[ym] : {};
+        const val = String(dMap[todayDay] ?? '').trim().toUpperCase();
+        const primeiroNome = c.nome.split(' ').slice(0, 2).join(' ');
+        if (!val || val === 'F' || val === 'FOLGA' || val === 'FS' || val === '-') {
+          folgaList.push(`<span class="today-pill folga">${primeiroNome} (Folga)</span>`);
+        } else if (val === 'FB' || val === 'FA' || val === 'AT') {
+          folgaList.push(`<span class="today-pill folga">${primeiroNome} (${val})</span>`);
+        } else if (c.turno === 'Noite') {
+          noiteList.push(`<span class="today-pill noite">${primeiroNome} (${val}h)</span>`);
+        } else {
+          manhaList.push(`<span class="today-pill">${primeiroNome} (${val}h)</span>`);
+        }
+      });
+
+      document.getElementById('hojeManhaList').innerHTML = manhaList.length ? manhaList.join('') : '<span class="muted">Ninguém escalado</span>';
+      document.getElementById('hojeNoiteList').innerHTML = noiteList.length ? noiteList.join('') : '<span class="muted">Ninguém escalado</span>';
+      document.getElementById('hojeFolgaList').innerHTML = folgaList.length ? folgaList.join('') : '<span class="muted">Sem folgas hoje</span>';
     }
 
     function renderOcorrenciasEscala(ym) {
@@ -1848,64 +2115,180 @@
       showToast('Lançamento salvo na escala!');
     });
 
-    // Importador SheetJS para ESCALA LOPO CAFE 2026.xlsx
-    document.getElementById('uploadEscala').addEventListener('change', function(e) {
+    // Auxiliares para leitura fiel de texto e células pretas (folgas semanais) no ExcelJS (.xlsx)
+    function getExcelJsCellText(cell) {
+      if (!cell || cell.value === null || cell.value === undefined) return '';
+      const v = cell.value;
+      if (typeof v === 'object') {
+        if (v.result !== undefined && v.result !== null) return String(v.result).trim();
+        if (Array.isArray(v.richText)) return v.richText.map(t => t.text || '').join('').trim();
+        if (v.text !== undefined) return String(v.text).trim();
+        return '';
+      }
+      return String(v).trim();
+    }
+
+    function isExcelJsDarkCell(cell) {
+      if (!cell || !cell.fill) return false;
+      const fill = cell.fill;
+      if (fill.type !== 'pattern' || !fill.pattern || fill.pattern === 'none') return false;
+
+      const isDarkColor = (colorObj) => {
+        if (!colorObj) return false;
+        if (colorObj.argb) {
+          const clean = String(colorObj.argb).replace(/^#/, '').toUpperCase();
+          const hex = clean.length === 8 ? clean.slice(2) : clean.slice(-6);
+          if (hex.length === 6) {
+            const rr = parseInt(hex.slice(0, 2), 16);
+            const gg = parseInt(hex.slice(2, 4), 16);
+            const bb = parseInt(hex.slice(4, 6), 16);
+            if (!isNaN(rr) && (rr + gg + bb) / 3 < 95) return true;
+          }
+        }
+        // Tema 1 = preto/escuro padrão do Excel; indexed 0 ou 8 = preto na paleta clássica
+        if (colorObj.theme === 1 && (colorObj.tint === undefined || colorObj.tint <= 0.25)) return true;
+        if (colorObj.indexed === 0 || colorObj.indexed === 8) return true;
+        return false;
+      };
+
+      if (isDarkColor(fill.fgColor)) return true;
+      if (fill.pattern === 'solid' && !fill.fgColor && isDarkColor(fill.bgColor)) return true;
+      return false;
+    }
+
+    // Importador para ESCALA LOPO CAFE 2026.xlsx (ExcelJS para .xlsx + fallback SheetJS para .xls/.csv)
+    document.getElementById('uploadEscala').addEventListener('change', async function(e) {
       const file = e.target.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(evt) {
-        try {
-          const data = new Uint8Array(evt.target.result);
-          // cellStyles: true permite ler a cor de fundo das células (ex: preto sólido das folgas semanais)
-          const workbook = XLSX.read(data, { type: 'array', cellStyles: true });
-          const [ano, mes] = (escMesInput.value || '2026-12').split('-');
-          const siglas = ['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
-          const alvo = siglas[Number(mes) - 1] + ano.slice(-2);
-          const aba = workbook.SheetNames.find(n => n.toUpperCase().includes(alvo)) || workbook.SheetNames[0];
-          const sheet = workbook.Sheets[aba];
-          const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
 
-          // Verifica se a célula tem fundo preto/escuro no Excel (mesmo que tenha um número oculto dentro)
-          const isDarkCell = (r, c) => {
-            const addr = XLSX.utils.encode_cell({ r, c });
-            const cell = sheet[addr];
-            if (!cell || !cell.s) return false;
-            const fg = cell.s.fgColor || cell.s.bgColor || (cell.s.fill && cell.s.fill.fgColor);
-            if (!fg) return false;
-            const rgb = String(fg.rgb || '').replace(/^#/, '').toUpperCase();
-            if (rgb.length >= 6) {
-              const hex = rgb.slice(-6);
-              const rr = parseInt(hex.slice(0, 2), 16);
-              const gg = parseInt(hex.slice(2, 4), 16);
-              const bb = parseInt(hex.slice(4, 6), 16);
-              // Considera preto/cinza muito escuro (luminância baixa)
-              if ((rr + gg + bb) / 3 < 80) return true;
-            }
-            // No tema padrão do Excel, theme === 1 é preto
-            if (fg.theme === 1 && (fg.tint === undefined || fg.tint <= 0.1)) return true;
-            return false;
-          };
+      const ym = escMesInput.value || '2026-12';
+      const [ano, mes] = ym.split('-');
+      const siglas = ['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
+      const alvo = siglas[Number(mes) - 1] + ano.slice(-2);
+      const isXlsx = file.name.toLowerCase().endsWith('.xlsx');
+
+      try {
+        const buffer = await file.arrayBuffer();
+        const novaEscala = [];
+        let abaNome = '';
+        let totalFolgas = 0;
+
+        if (isXlsx && typeof ExcelJS !== 'undefined') {
+          const wb = new ExcelJS.Workbook();
+          await wb.xlsx.load(buffer);
+
+          const ws = wb.worksheets.find(s => s.name.toUpperCase().includes(alvo)) || wb.worksheets[0];
+          if (!ws) throw new Error('Nenhuma aba encontrada no arquivo.');
+          abaNome = ws.name;
 
           let turnoAtual = 'Manhã';
-          const novaEscala = [];
+          let nameCol = 2; // Padrão: coluna B (2)
+          let dayCols = {}; // dia (1..31) -> índice da coluna (1-based)
+
+          for (let r = 1; r <= ws.rowCount; r++) {
+            const row = ws.getRow(r);
+
+            // Detecta linha de cabeçalho de turno (Manhã / Noite) e mapeia colunas dinamicamente
+            let achouCabecalho = false;
+            for (let c = 1; c <= Math.min(5, ws.columnCount || 35); c++) {
+              const txt = getExcelJsCellText(row.getCell(c)).toUpperCase();
+              if (txt.includes('FUNCIONARIOS MANH') || txt.includes('FUNCIONÁRIOS MANH')) {
+                turnoAtual = 'Manhã';
+                nameCol = c;
+                achouCabecalho = true;
+              } else if (txt.includes('FUNCIONARIOS NOITE') || txt.includes('FUNCIONÁRIOS NOITE')) {
+                turnoAtual = 'Noite';
+                nameCol = c;
+                achouCabecalho = true;
+              }
+              if (achouCabecalho) {
+                dayCols = {};
+                for (let dc = c + 1; dc <= (ws.columnCount || c + 32); dc++) {
+                  const num = Number(getExcelJsCellText(row.getCell(dc)));
+                  if (num >= 1 && num <= 31 && !dayCols[num]) {
+                    dayCols[num] = dc;
+                  }
+                }
+                break;
+              }
+            }
+            if (achouCabecalho) continue;
+
+            const nomeRaw = getExcelJsCellText(row.getCell(nameCol));
+            const nomeUpper = nomeRaw.toUpperCase();
+            if (
+              !nomeUpper ||
+              nomeUpper === 'T' || nomeUpper === 'Q' || nomeUpper === 'S' || nomeUpper === 'D' ||
+              nomeUpper.includes('ESCALA ') || nomeUpper.includes('FOLGA BONUS')
+            ) {
+              continue;
+            }
+
+            const diasObj = {};
+            let horaPadrao = turnoAtual === 'Noite' ? '14' : '5';
+            let temAlgumDado = false;
+
+            for (let d = 1; d <= 31; d++) {
+              const colIdx = dayCols[d] || (nameCol + d);
+              const cell = row.getCell(colIdx);
+              const val = getExcelJsCellText(cell).toUpperCase();
+              const preta = isExcelJsDarkCell(cell);
+
+              if (preta || !val || val === 'F' || val === 'FOLGA') {
+                diasObj[d] = 'F';
+                if (preta) {
+                  temAlgumDado = true;
+                  totalFolgas++;
+                }
+              } else {
+                diasObj[d] = val;
+                temAlgumDado = true;
+                if (/^\d+$/.test(val)) horaPadrao = val;
+              }
+            }
+
+            if (temAlgumDado) {
+              const fbVal = nameCol > 1 ? getExcelJsCellText(row.getCell(nameCol - 1)) : '';
+              novaEscala.push({
+                id: Date.now() + r,
+                nome: nomeRaw,
+                turno: turnoAtual,
+                fb: fbVal,
+                horaPadrao,
+                diasMes: { [ym]: diasObj }
+              });
+            }
+          }
+        } else {
+          // Fallback SheetJS para .xls ou .csv
+          const data = new Uint8Array(buffer);
+          const workbook = XLSX.read(data, { type: 'array', cellStyles: true });
+          abaNome = workbook.SheetNames.find(n => n.toUpperCase().includes(alvo)) || workbook.SheetNames[0];
+          const sheet = workbook.Sheets[abaNome];
+          const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+
+          let turnoAtual = 'Manhã';
+          let nameColIdx = 1;
           for (let r = 0; r < rows.length; r++) {
             const row = rows[r];
-            const colB = String(row[1] || '').trim().toUpperCase();
-            if (colB.includes('FUNCIONARIOS MANH')) { turnoAtual = 'Manhã'; continue; }
-            if (colB.includes('FUNCIONARIOS NOITE')) { turnoAtual = 'Noite'; continue; }
-            if (!colB || colB === 'T' || colB === 'Q' || colB === 'S' || colB === 'D' || colB.includes('ESCALA ')) continue;
+            const c0 = String(row[0] || '').trim().toUpperCase();
+            const c1 = String(row[1] || '').trim().toUpperCase();
+            if (c0.includes('FUNCIONARIOS MANH')) { turnoAtual = 'Manhã'; nameColIdx = 0; continue; }
+            if (c1.includes('FUNCIONARIOS MANH')) { turnoAtual = 'Manhã'; nameColIdx = 1; continue; }
+            if (c0.includes('FUNCIONARIOS NOITE')) { turnoAtual = 'Noite'; nameColIdx = 0; continue; }
+            if (c1.includes('FUNCIONARIOS NOITE')) { turnoAtual = 'Noite'; nameColIdx = 1; continue; }
+
+            const nomeRaw = String(row[nameColIdx] || '').trim();
+            const nomeUpper = nomeRaw.toUpperCase();
+            if (!nomeUpper || nomeUpper === 'T' || nomeUpper === 'Q' || nomeUpper === 'S' || nomeUpper === 'D' || nomeUpper.includes('ESCALA ')) continue;
 
             const diasObj = {};
             let horaPadrao = turnoAtual === 'Noite' ? '14' : '5';
             let temAlgumDado = false;
             for (let d = 1; d <= 31; d++) {
-              const colIdx = d + 1;
-              const v = String(row[colIdx] ?? '').trim().toUpperCase();
-              const preta = isDarkCell(r, colIdx);
-              if (preta || !v) {
-                // Célula pintada de preto ou vazia na planilha = folga semanal
+              const v = String(row[nameColIdx + d] ?? '').trim().toUpperCase();
+              if (!v || v === 'F' || v === 'FOLGA') {
                 diasObj[d] = 'F';
-                if (preta) temAlgumDado = true;
               } else {
                 diasObj[d] = v;
                 temAlgumDado = true;
@@ -1915,29 +2298,30 @@
             if (temAlgumDado) {
               novaEscala.push({
                 id: Date.now() + r,
-                nome: String(row[1]).trim(),
+                nome: nomeRaw,
                 turno: turnoAtual,
-                fb: String(row[0] ?? '').trim(),
+                fb: nameColIdx > 0 ? String(row[nameColIdx - 1] ?? '').trim() : '',
                 horaPadrao,
-                diasMes: { [escMesInput.value]: diasObj }
+                diasMes: { [ym]: diasObj }
               });
             }
           }
-          if (novaEscala.length) {
-            escala = novaEscala;
-            save(ESCALA_KEY, escala);
-            renderEscala();
-            showToast(`Aba "${aba}" importada! (${novaEscala.length} colaboradores)`);
-          } else {
-            showToast('Nenhum colaborador encontrado nessa aba.');
-          }
-        } catch (err) {
-          console.error(err);
-          showToast('Erro ao ler a planilha.');
         }
-        e.target.value = '';
-      };
-      reader.readAsArrayBuffer(file);
+
+        if (novaEscala.length) {
+          escala = novaEscala;
+          save(ESCALA_KEY, escala);
+          renderEscala();
+          const infoFolgas = totalFolgas ? `, ${totalFolgas} folgas detectadas` : '';
+          showToast(`Aba "${abaNome}" importada! (${novaEscala.length} colaboradores${infoFolgas})`);
+        } else {
+          showToast('Nenhum colaborador encontrado nessa aba.');
+        }
+      } catch (err) {
+        console.error('Erro ao importar planilha:', err);
+        showToast('Erro ao ler a planilha.');
+      }
+      e.target.value = '';
     });
 
     // ==========================================
@@ -2101,6 +2485,7 @@
     // Inicialização ao carregar
     applyModeUI();
     initFirebaseFromStorage();
+    startRealtimeSync();
     setAutoSyncText(fbDb ? '✅ Firebase conectado' : '☁️ Backup local ativo');
     updateLastBackupLabel();
     renderMetas();
