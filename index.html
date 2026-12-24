@@ -6,9 +6,9 @@
   <title>Portal do Gestor — Lopo Café</title>
   <!-- Biblioteca SheetJS (fallback para .xls / .csv) e ExcelJS (leitura fiel de cores/folgas em .xlsx) -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
-  <!-- Firebase Compat SDK para Backup em Nuvem (Firestore) -->
+  <!-- Firebase Compat SDK para Backup em Nuvem (Firestore) e Autenticação -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <style>
     /* Variáveis de cor - Paleta Café & Verde Escuro */
@@ -261,6 +261,97 @@
 
     .wa-btn:hover {
       background: #d2eedf;
+    }
+
+    .logout-btn {
+      border: 1px solid #d9b4ae;
+      background: #fbe5e2;
+      color: var(--danger);
+      padding: 6px 10px;
+      border-radius: 20px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease;
+    }
+
+    .logout-btn:hover {
+      background: #f5d1cc;
+    }
+
+    /* Tela de Login Inicial (bloqueia o portal até autenticar) */
+    body.auth-locked .app-layout {
+      display: none !important;
+    }
+
+    .auth-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(145deg, var(--primary-dark) 0%, var(--primary) 55%, #2b5f49 100%);
+    }
+
+    .auth-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 26px 22px;
+      width: 100%;
+      max-width: 390px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+    }
+
+    .auth-logo {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .auth-logo .auth-icon {
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      background: #f4ece2;
+      color: var(--primary-dark);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.7rem;
+      margin-bottom: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .auth-logo h1 {
+      font-size: 1.25rem;
+      color: var(--primary-dark);
+      margin-bottom: 2px;
+    }
+
+    .auth-error {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #fbe5e2;
+      color: var(--danger);
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .auth-error.show {
+      display: block;
+    }
+
+    .auth-hint {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-size: 0.76rem;
+      color: var(--muted);
     }
 
     main {
@@ -993,7 +1084,39 @@
     }
   </style>
 </head>
-<body class="mode-equipe">
+<body class="mode-equipe auth-locked">
+
+  <!-- Tela de Login (Acesso Restrito) -->
+  <div id="authScreen" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <div class="auth-icon">☕</div>
+        <h1>Lopo Café • Portal</h1>
+        <div class="muted">Pier B • Acesso Restrito</div>
+      </div>
+
+      <div id="authLoadingMsg" class="muted" style="text-align:center; padding:12px 0;">
+        Verificando sessão...
+      </div>
+
+      <form id="formLogin" style="display:none;">
+        <label for="loginEmail">Usuário ou E-mail</label>
+        <input type="text" id="loginEmail" autocomplete="username" placeholder="Ex: equipe ou seu@email.com" required />
+
+        <label for="loginSenha">Senha</label>
+        <input type="password" id="loginSenha" autocomplete="current-password" placeholder="Digite sua senha" required />
+
+        <div id="authErrorMsg" class="auth-error" role="alert"></div>
+
+        <button type="submit" id="btnLoginSubmit" class="btn">Entrar no Portal</button>
+      </form>
+
+      <div class="auth-hint">
+        Equipe: digite <strong>equipe</strong> e a senha da loja.<br />
+        Gestão: entre com seu e-mail cadastrado.
+      </div>
+    </div>
+  </div>
 
   <!-- Notificação Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -1040,13 +1163,14 @@
           <button type="button" class="menu-toggle" onclick="toggleSidebar()" aria-label="Abrir menu">☰</button>
           <div>
             <h1>Lopo Café • Portal</h1>
-            <div class="subtitle">Pier B • Viracopos</div>
+            <div class="subtitle" id="headerUserSubtitle">Pier B • Viracopos</div>
           </div>
         </div>
         <div class="header-actions">
           <button type="button" id="btnResumoWa" class="wa-btn gestor-only" onclick="copiarResumoWhatsApp()">📋 Resumo WhatsApp</button>
           <button type="button" id="btnFirebaseBackup" class="backup-btn gestor-only" onclick="openBackupModal()">☁️ Firebase / Backup</button>
-          <button type="button" id="btnToggleMode" class="mode-btn" onclick="handleModeToggle()">👁️ Modo Equipe</button>
+          <span id="roleBadge" class="mode-btn" style="cursor:default;">👁️ Modo Equipe</span>
+          <button type="button" id="btnLogout" class="logout-btn" onclick="handleLogout()">🚪 Sair</button>
           <div class="badge-date" id="todayBadge">--/--</div>
         </div>
       </header>
@@ -1290,23 +1414,7 @@
     </div> <!-- /main-wrapper -->
   </div> <!-- /app-layout -->
 
-  <!-- Modal de PIN (Modo Equipe -> Modo Gestor) -->
-  <div id="pinModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="pinModalTitle">
-    <div class="modal-box">
-      <div class="modal-header">
-        <h2 id="pinModalTitle">🔐 Acesso ao Modo Gestor</h2>
-        <button type="button" class="modal-close" onclick="closeModal('pinModal')">&times;</button>
-      </div>
-      <p class="muted" style="margin-bottom:10px;">Digite o PIN de 4 dígitos para liberar edição completa e a aba de Ocorrências. (Padrão: <strong>1234</strong>)</p>
-      <form id="formPin">
-        <label for="inputPin">PIN de Gestor</label>
-        <input type="password" id="inputPin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="••••" required style="text-align:center; font-size:1.3rem; letter-spacing:8px;" />
-        <button type="submit" class="btn">Desbloquear Modo Gestor</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- Modal de Backup em Nuvem (Firebase Firestore) + Config de PIN -->
+  <!-- Modal de Backup em Nuvem (Firebase Firestore) -->
   <div id="backupModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="backupModalTitle">
     <div class="modal-box">
       <div class="modal-header">
@@ -1318,7 +1426,7 @@
       <div class="muted" id="lastBackupInfo" style="margin-bottom:10px;">Último backup: Nenhum registro</div>
 
       <label for="fbConfigInput">Cole o objeto <code>firebaseConfig</code> (JSON) do projeto</label>
-      <textarea id="fbConfigInput" placeholder='{"apiKey":"...","authDomain":"...","projectId":"sistema-patrimonial-lopo-cafe",...}' style="min-height:92px; font-family:monospace; font-size:0.78rem;"></textarea>
+      <textarea id="fbConfigInput" placeholder='{"apiKey":"...","authDomain":"...","projectId":"sistema-lopo-cafe",...}' style="min-height:92px; font-family:monospace; font-size:0.78rem;"></textarea>
       <button type="button" class="btn" style="background:var(--accent); margin-top:8px;" onclick="saveFirebaseConfig()">Conectar / Salvar Config Firebase</button>
 
       <div style="border-top:1px solid var(--border); margin:14px 0; padding-top:10px;">
@@ -1328,16 +1436,8 @@
       </div>
 
       <div style="border-top:1px solid var(--border); margin-top:14px; padding-top:12px;">
-        <h3 style="margin-bottom:4px;">Segurança do Modo Gestor</h3>
-        <form id="formChangePin">
-          <div class="row-2" style="align-items:end;">
-            <div>
-              <label for="newPinInput">Novo PIN (4 dígitos)</label>
-              <input type="password" id="newPinInput" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="Ex: 4321" required />
-            </div>
-            <button type="submit" class="btn" style="margin-top:0; padding:12px;">Alterar PIN</button>
-          </div>
-        </form>
+        <h3 style="margin-bottom:4px;">Controle de Acessos e Senhas</h3>
+        <p class="muted">As senhas e usuários (Equipe e Gestores) agora são gerenciados com segurança diretamente em <strong>Firebase → Authentication → Usuários</strong>.</p>
       </div>
     </div>
   </div>
@@ -1389,40 +1489,57 @@
     });
 
     // ==========================================
-    // MODO EQUIPE vs. MODO GESTOR (PIN 4 dígitos)
+    // AUTENTICAÇÃO E PERMISSÕES (FIREBASE AUTH)
     // ==========================================
-    const PIN_KEY = 'lopo_gestor_pin';
-    let isGestorMode = false; // Inicia sempre no Modo Equipe (somente leitura)
+    let isGestorMode = false;
+    let currentUser = null;
 
-    function getGestorPin() {
-      return localStorage.getItem(PIN_KEY) || '1234';
+    function isEquipeUser(email) {
+      const normalized = String(email || '').trim().toLowerCase();
+      return normalized === 'equipe@lopocafe.com' || normalized.startsWith('equipe@');
     }
 
     function applyModeUI() {
       document.body.classList.toggle('mode-equipe', !isGestorMode);
-      const btnMode = document.getElementById('btnToggleMode');
+      const roleBadge = document.getElementById('roleBadge');
+      const subtitle = document.getElementById('headerUserSubtitle');
       if (isGestorMode) {
-        btnMode.textContent = '🔐 Modo Gestor';
-        btnMode.classList.add('is-gestor');
+        roleBadge.textContent = '🔐 Modo Gestor';
+        roleBadge.classList.add('is-gestor');
       } else {
-        btnMode.textContent = '👁️ Modo Equipe';
-        btnMode.classList.remove('is-gestor');
+        roleBadge.textContent = '👁️ Modo Equipe';
+        roleBadge.classList.remove('is-gestor');
         const activeSection = document.querySelector('.tab-section.active');
         if (activeSection && activeSection.id === 'tab-ocorrencias') {
           activateTab('tab-escala');
         }
       }
+      if (subtitle) {
+        subtitle.textContent = currentUser && currentUser.email
+          ? `Pier B • ${currentUser.email}`
+          : 'Pier B • Viracopos';
+      }
     }
 
-    window.handleModeToggle = () => {
-      if (isGestorMode) {
-        isGestorMode = false;
-        applyModeUI();
-        showToast('Modo Equipe ativado (somente leitura).');
-      } else {
-        document.getElementById('inputPin').value = '';
-        document.getElementById('pinModal').classList.add('open');
-        setTimeout(() => document.getElementById('inputPin').focus(), 100);
+    function setAuthError(msg) {
+      const el = document.getElementById('authErrorMsg');
+      if (!el) return;
+      el.textContent = msg || '';
+      el.classList.toggle('show', Boolean(msg));
+    }
+
+    window.handleLogout = async () => {
+      if (!fbAuth) return;
+      try {
+        if (fbUnsubscribe) {
+          fbUnsubscribe();
+          fbUnsubscribe = null;
+        }
+        await fbAuth.signOut();
+        showToast('Sessão encerrada.');
+      } catch (err) {
+        console.error('Erro ao sair:', err);
+        showToast('Erro ao encerrar sessão.');
       }
     };
 
@@ -1430,30 +1547,41 @@
       document.getElementById(id).classList.remove('open');
     };
 
-    document.getElementById('formPin').addEventListener('submit', e => {
+    document.getElementById('formLogin').addEventListener('submit', async e => {
       e.preventDefault();
-      const typed = document.getElementById('inputPin').value.trim();
-      if (typed === getGestorPin()) {
-        isGestorMode = true;
-        closeModal('pinModal');
-        applyModeUI();
-        showToast('Modo Gestor desbloqueado!');
-      } else {
-        showToast('PIN incorreto. Tente novamente.');
-        document.getElementById('inputPin').value = '';
-      }
-    });
-
-    document.getElementById('formChangePin').addEventListener('submit', e => {
-      e.preventDefault();
-      const novo = document.getElementById('newPinInput').value.trim();
-      if (!/^\d{4}$/.test(novo)) {
-        showToast('Informe exatamente 4 números para o PIN.');
+      if (!fbAuth && !initFirebaseFromStorage()) {
+        setAuthError('Erro ao conectar ao Firebase.');
         return;
       }
-      localStorage.setItem(PIN_KEY, novo);
-      document.getElementById('newPinInput').value = '';
-      showToast('PIN do Modo Gestor alterado com sucesso!');
+      setAuthError('');
+      let email = document.getElementById('loginEmail').value.trim().toLowerCase();
+      const senha = document.getElementById('loginSenha').value;
+
+      // Facilita para a equipe: digitar apenas "equipe" completa "@lopocafe.com"
+      if (email && !email.includes('@')) {
+        email = `${email}@lopocafe.com`;
+      }
+
+      const btn = document.getElementById('btnLoginSubmit');
+      btn.disabled = true;
+      btn.textContent = 'Entrando...';
+
+      try {
+        await fbAuth.signInWithEmailAndPassword(email, senha);
+        document.getElementById('loginSenha').value = '';
+      } catch (err) {
+        console.error('Erro de login:', err);
+        if (err.code === 'auth/too-many-requests') {
+          setAuthError('Muitas tentativas incorretas. Aguarde alguns minutos.');
+        } else if (err.code === 'auth/network-request-failed') {
+          setAuthError('Sem conexão com a internet. Verifique sua rede.');
+        } else {
+          setAuthError('Usuário ou senha incorretos.');
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Entrar no Portal';
+      }
     });
 
     // ==========================================
@@ -1471,6 +1599,7 @@
       measurementId: "G-9G1MG5V1Z0"
     };
     let fbDb = null;
+    let fbAuth = null;
     let fbUnsubscribe = null;
     let isApplyingRemote = false;
 
@@ -1493,16 +1622,60 @@
           firebase.initializeApp(cfg);
         }
         fbDb = firebase.firestore();
+        fbAuth = firebase.auth();
         pill.textContent = `Conectado: ${cfg.projectId || 'Firebase'}`;
         pill.classList.remove('warn');
         return true;
       } catch (err) {
         console.error('Erro ao inicializar Firebase:', err);
         fbDb = null;
+        fbAuth = null;
         pill.textContent = 'Configuração Firebase inválida';
         pill.classList.add('warn');
         return false;
       }
+    }
+
+    function initAuthObserver() {
+      const loadingEl = document.getElementById('authLoadingMsg');
+      const formEl = document.getElementById('formLogin');
+      const screenEl = document.getElementById('authScreen');
+
+      if (!fbAuth) {
+        loadingEl.style.display = 'none';
+        formEl.style.display = 'block';
+        setAuthError('Firebase Auth indisponível.');
+        return;
+      }
+
+      fbAuth.onAuthStateChanged((user) => {
+        currentUser = user || null;
+        loadingEl.style.display = 'none';
+
+        if (user) {
+          isGestorMode = !isEquipeUser(user.email);
+          document.body.classList.remove('auth-locked');
+          screenEl.style.display = 'none';
+          applyModeUI();
+          startRealtimeSync();
+          setAutoSyncText('✅ Firebase conectado');
+          renderMetas();
+          renderEscala();
+          renderOcorrencias();
+          renderDesperdicios();
+          renderPops();
+        } else {
+          isGestorMode = false;
+          if (fbUnsubscribe) {
+            fbUnsubscribe();
+            fbUnsubscribe = null;
+          }
+          document.body.classList.add('auth-locked');
+          screenEl.style.display = 'flex';
+          formEl.style.display = 'block';
+          applyModeUI();
+        }
+      });
     }
 
     function updateLastBackupLabel() {
@@ -1591,7 +1764,7 @@
         fbUnsubscribe();
         fbUnsubscribe = null;
       }
-      if (!fbDb) return;
+      if (!fbDb || !currentUser) return;
       fbUnsubscribe = fbDb.collection('portal_gestor').doc('dados_atuais').onSnapshot(
         (doc) => {
           if (doc.exists && !doc.metadata.hasPendingWrites) {
@@ -1704,7 +1877,7 @@
 
     function scheduleAutoBackup() {
       if (isApplyingRemote) return;
-      if (!fbDb) {
+      if (!fbDb || !currentUser) {
         setAutoSyncText('☁️ Backup local ativo');
         return;
       }
@@ -2485,14 +2658,8 @@
     // Inicialização ao carregar
     applyModeUI();
     initFirebaseFromStorage();
-    startRealtimeSync();
-    setAutoSyncText(fbDb ? '✅ Firebase conectado' : '☁️ Backup local ativo');
     updateLastBackupLabel();
-    renderMetas();
-    renderEscala();
-    renderOcorrencias();
-    renderDesperdicios();
-    renderPops();
+    initAuthObserver();
   </script>
 </body>
 </html>
