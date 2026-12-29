@@ -6,6 +6,7 @@
   <title>Portal do Gestor — Lopo Café</title>
   <!-- Biblioteca SheetJS (fallback para .xls / .csv) e ExcelJS (leitura fiel de cores/folgas em .xlsx) -->
   <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <!-- Firebase Compat SDK para Backup em Nuvem (Firestore) e Autenticação -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -945,6 +946,10 @@
       box-shadow: inset 0 0 0 1px rgba(197, 139, 78, 0.55);
     }
 
+    table.excel-matrix td.day-cell.cell-folga.today-col {
+      box-shadow: inset 0 0 0 2px #c58b4e;
+    }
+
     /* Card de Resumo Rápido de Hoje na Escala */
     .today-summary-grid {
       display: grid;
@@ -1184,6 +1189,113 @@
       font-weight: 600;
       margin-top: 3px;
     }
+
+    .chk-note-box {
+      margin-top: 6px;
+      padding: 6px 9px;
+      border-radius: 8px;
+      background: #fff7e6;
+      border: 1px solid #f0d7a7;
+      font-size: 0.78rem;
+      color: #6b4b12;
+      white-space: pre-line;
+    }
+
+    .chk-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .chk-icon-btn {
+      padding: 5px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      line-height: 1.1;
+    }
+
+    .chk-icon-btn:hover {
+      background: #f3efe8;
+    }
+
+    .chk-icon-btn.has-note {
+      background: #fff5df;
+      border-color: var(--accent);
+      color: #8a561c;
+    }
+
+    .chk-week-strip {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .chk-day-pill {
+      border: 1px solid var(--border);
+      background: #f8f6f2;
+      border-radius: 10px;
+      padding: 6px 4px;
+      text-align: center;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s ease;
+    }
+
+    .chk-day-pill .day-lbl {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .chk-day-pill .day-pct {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--text);
+      margin-top: 2px;
+    }
+
+    .chk-day-pill.is-done {
+      background: #e6f5ec;
+      border-color: #9fd3b4;
+    }
+
+    .chk-day-pill.is-done .day-pct {
+      color: var(--success);
+    }
+
+    .chk-day-pill.is-partial {
+      background: #fff6e3;
+      border-color: #ebc984;
+    }
+
+    .chk-day-pill.is-partial .day-pct {
+      color: var(--warning);
+    }
+
+    .chk-day-pill.is-selected {
+      outline: 2px solid var(--primary);
+      outline-offset: 1px;
+    }
+
+    @media (max-width: 520px) {
+      .chk-week-strip {
+        gap: 4px;
+      }
+      .chk-day-pill {
+        padding: 5px 2px;
+      }
+    }
   </style>
 </head>
 <body class="mode-equipe auth-locked">
@@ -1391,7 +1503,10 @@
       <div class="card">
         <h2>
           <span>Escala Mensal</span>
-          <input type="month" id="escMes" value="2026-12" style="width:auto; padding:6px 10px; font-size:0.84rem;" />
+          <div style="display:flex; align-items:center; gap:6px;">
+            <button type="button" class="btn-small" style="color:var(--primary-dark); padding:6px 10px;" onclick="scrollToTodayCol()">📌 Hoje</button>
+            <input type="month" id="escMes" style="width:auto; padding:6px 10px; font-size:0.84rem;" />
+          </div>
         </h2>
 
         <label for="uploadEscala" class="btn btn-upload gestor-only">
@@ -1469,6 +1584,28 @@
           <h3>Histórico de Faltas e Atestados no Mês</h3>
           <div id="listaOcorrenciasEscala"></div>
         </div>
+      </div>
+
+      <div class="card gestor-only" style="max-width:760px; margin:0 auto 14px;">
+        <h2>Adicionar Colaborador na Escala</h2>
+        <form id="formNovoColab">
+          <label for="novoColabNome">Nome do Colaborador</label>
+          <input type="text" id="novoColabNome" placeholder="Ex: JOÃO SILVA" required />
+          <div class="row-2">
+            <div>
+              <label for="novoColabGrupo">Turno / Grupo</label>
+              <select id="novoColabGrupo" required>
+                <option value="FUNCIONÁRIOS MANHÃ">FUNCIONÁRIOS MANHÃ</option>
+                <option value="FUNCIONÁRIOS NOITE">FUNCIONÁRIOS NOITE</option>
+              </select>
+            </div>
+            <div>
+              <label for="novoColabHorario">Horário Padrão</label>
+              <input type="text" id="novoColabHorario" value="6" placeholder="Ex: 5, 6, 7 ou 14" required />
+            </div>
+          </div>
+          <button type="submit" class="btn">Adicionar à Escala</button>
+        </form>
       </div>
     </section>
 
@@ -1574,7 +1711,7 @@
         <div id="listaPops"></div>
       </div>
 
-      <div class="card">
+      <div class="card gestor-only">
         <h2>Adicionar Novo POP</h2>
         <form id="formPop">
           <label for="popTitulo">Título do POP</label>
@@ -1600,16 +1737,21 @@
         <div class="progress-bar"><div class="progress-fill" id="chkBar"></div></div>
         <div class="chk-filter-row" id="chkFilterRow">
           <button type="button" class="chk-filter-btn active" data-etapa="Todas">Todas</button>
+          <button type="button" class="chk-filter-btn" data-etapa="Pendentes">Pendentes</button>
           <button type="button" class="chk-filter-btn" data-etapa="Manhã">Manhã</button>
           <button type="button" class="chk-filter-btn" data-etapa="Passagem">Passagem</button>
           <button type="button" class="chk-filter-btn" data-etapa="Noite">Noite</button>
         </div>
+        <div class="chk-week-strip" id="chkWeekStrip" aria-label="Resumo dos últimos 7 dias"></div>
       </div>
 
       <div class="card">
         <h2>
           <span>Tarefas do Dia</span>
-          <button type="button" class="btn-small" style="color:var(--primary-dark);" onclick="restaurarChecklistPadrao()">↺ Lista Padrão</button>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn-small" style="color:#155c37; border-color:#9fd3b4; background:#e6f6ed;" onclick="copiarChecklistWhatsApp()">📋 Copiar WhatsApp</button>
+            <button type="button" class="btn-small" style="color:var(--primary-dark);" onclick="restaurarChecklistPadrao()">↺ Lista Padrão</button>
+          </div>
         </h2>
         <div id="listaChecklist"></div>
       </div>
@@ -1633,6 +1775,26 @@
   </main>
     </div> <!-- /main-wrapper -->
   </div> <!-- /app-layout -->
+
+  <!-- Modal de Observação de Tarefa do Checklist -->
+  <div id="chkNoteModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="chkNoteModalTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="chkNoteModalTitle">💬 Observação da Tarefa</h2>
+        <button type="button" class="modal-close" onclick="closeModal('chkNoteModal')">&times;</button>
+      </div>
+      <div class="muted" id="chkNoteItemLabel" style="margin-bottom:8px; font-weight:600; color:var(--text);"></div>
+      <form id="formChkNote">
+        <input type="hidden" id="chkNoteItemId" />
+        <label for="chkNoteText">Nota / Justificativa do dia</label>
+        <textarea id="chkNoteText" placeholder="Ex: Vitrine sem etiqueta de validade, ajustado às 10h..."></textarea>
+        <div class="row-2" style="margin-top:4px;">
+          <button type="button" class="btn" style="background:#8a7f73;" onclick="limparNotaChecklist()">Limpar Nota</button>
+          <button type="submit" class="btn">Salvar Nota</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <!-- Modal de Backup em Nuvem (Firebase Firestore) -->
   <div id="backupModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="backupModalTitle">
@@ -1663,6 +1825,16 @@
   </div>
 
   <script>
+    // Helper de segurança para evitar quebra de HTML com caracteres especiais
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     // Toast helper (substitui alert())
     let toastTimer = null;
     function showToast(msg) {
@@ -1895,6 +2067,7 @@
           document.body.classList.remove('auth-locked');
           screenEl.style.display = 'none';
           applyModeUI();
+          prefillResponsavelInputs();
           startRealtimeSync();
           setAutoSyncText('✅ Firebase conectado');
           renderMetas();
@@ -1964,7 +2137,7 @@
           localStorage.setItem('lopo_metas', JSON.stringify(metas));
         }
         if (Array.isArray(data.escala)) {
-          escala = data.escala;
+          escala = sanitizeEscalaData(data.escala);
           localStorage.setItem('lopo_escala', JSON.stringify(escala));
         }
         if (Array.isArray(data.escalaOcorrencias)) {
@@ -2171,7 +2344,7 @@
       const equipeHoje = [];
       if (escMesInput && escMesInput.value === todayYm) {
         escala.forEach(c => {
-          const val = (c.dias && c.dias[todayDay]) ? String(c.dias[todayDay]).toUpperCase() : '';
+          const val = getDiaValor(c, todayDay).toUpperCase();
           if (val && !['F', 'FB', 'FA', 'AT'].includes(val)) {
             equipeHoje.push(`${c.nome} (${val}h)`);
           }
@@ -2330,11 +2503,96 @@
     // 2. ESCALA MENSAL (MATRIZ ESTILO EXCEL)
     // ==========================================
     const escMesInput = document.getElementById('escMes');
-    let escala = load('lopo_escala', [
-      { id: 1, grupo: 'Manhã (05h – 14h)', fb: '0', nome: 'Maria Clara', horarioPadrao: '6', dias: {} },
-      { id: 2, grupo: 'Noite (14h – 00h)', fb: '0', nome: 'Geovana', horarioPadrao: '14', dias: {} }
-    ]);
+    if (escMesInput && !escMesInput.value) {
+      const nowYm = new Date();
+      escMesInput.value = `${nowYm.getFullYear()}-${String(nowYm.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function isGroupHeaderName(nome) {
+      const n = String(nome || '').trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      return n.includes('FUNCIONARIO') || n === 'MANHA' || n === 'NOITE' || n.startsWith('TURNO ');
+    }
+
+    function isIgnoredRowName(nome) {
+      const n = String(nome || '').trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      if (!n) return true;
+      return n.includes('COLABORADOR') || n.includes('ESCALA') || n === 'NOME' || n === 'FOLGA' || n === 'FB';
+    }
+
+    function detectHorarioPadrao(diasObj, grupo) {
+      const freq = {};
+      Object.values(diasObj || {}).forEach(v => {
+        const s = String(v || '').trim();
+        if (/^\d{1,2}(:\d{2})?$/.test(s)) {
+          freq[s] = (freq[s] || 0) + 1;
+        }
+      });
+      const ordenado = Object.entries(freq).sort((a, b) => b[1] - a[1]);
+      if (ordenado.length) return ordenado[0][0];
+      return String(grupo || '').toLowerCase().includes('noite') ? '14' : '6';
+    }
+
+    // Limpa linhas de cabeçalho importadas por engano (ex: FUNCIONARIOS MANHÃ / NOITE) e agrupa corretamente
+    function sanitizeEscalaData(lista) {
+      if (!Array.isArray(lista)) return [];
+      const limpa = [];
+      let grupoAtual = null;
+      lista.forEach(item => {
+        if (!item) return;
+        const nome = String(item.nome || '').trim();
+        if (isGroupHeaderName(nome)) {
+          grupoAtual = nome.toUpperCase();
+          return;
+        }
+        if (isIgnoredRowName(nome)) return;
+        const grupoFinal = grupoAtual || item.grupo || 'EQUIPE';
+        const dias = item.dias || {};
+        limpa.push({
+          ...item,
+          nome,
+          grupo: grupoFinal,
+          horarioPadrao: item.horarioPadrao && item.horarioPadrao !== '6'
+            ? item.horarioPadrao
+            : detectHorarioPadrao(dias, grupoFinal),
+          dias
+        });
+      });
+      return limpa;
+    }
+
+    let escala = sanitizeEscalaData(load('lopo_escala', [
+      { id: 1, grupo: 'FUNCIONÁRIOS MANHÃ', fb: '0', nome: 'Maria Clara', horarioPadrao: '5', dias: {} },
+      { id: 2, grupo: 'FUNCIONÁRIOS NOITE', fb: '0', nome: 'Geovana', horarioPadrao: '14', dias: {} }
+    ]));
     let escalaOcorrencias = load('lopo_escala_oc', []);
+
+    // Retorna o valor padronizado de um dia na escala (garante exibição correta das Folgas Semanais)
+    function getDiaValor(colab, day) {
+      const dias = colab && colab.dias ? colab.dias : {};
+      const val = dias[day];
+      if (val !== undefined && val !== null && String(val).trim() !== '') {
+        return String(val).trim();
+      }
+      // Se o colaborador veio de planilha importada (muitos dias preenchidos), células vazias são Folga Semanal (F)
+      const preenchidos = Object.values(dias).filter(v => v !== undefined && v !== null && String(v).trim() !== '').length;
+      if (preenchidos >= 12) return 'F';
+      return colab && colab.horarioPadrao ? String(colab.horarioPadrao) : '6';
+    }
+
+    window.scrollToTodayCol = () => {
+      const now = new Date();
+      const todayYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      if (escMesInput && escMesInput.value !== todayYm) {
+        escMesInput.value = todayYm;
+        renderEscala();
+      }
+      const todayHeader = document.querySelector('#escalaMatrixTable th.today-col');
+      if (todayHeader) {
+        todayHeader.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      } else {
+        showToast('Dia de hoje não está visível neste mês.');
+      }
+    };
 
     function getDaysInMonth(ym) {
       const [y, m] = (ym || '2026-12').split('-').map(Number);
@@ -2398,30 +2656,30 @@
         rowsHtml += `
           <tr class="row-group">
             <th class="sticky-fb"></th>
-            <th class="sticky-name">${grupoNome}</th>
-            <th colspan="${totalDias}">${grupoNome}</th>
+            <th class="sticky-name">${escapeHtml(grupoNome)}</th>
+            <th colspan="${totalDias}">${escapeHtml(grupoNome)}</th>
           </tr>
         `;
         lista.forEach(c => {
           let cells = '';
           for (let d = 1; d <= totalDias; d++) {
-            const raw = (c.dias && c.dias[d] !== undefined && c.dias[d] !== '') ? String(c.dias[d]) : (c.horarioPadrao || '6');
+            const raw = getDiaValor(c, d);
             const up = raw.toUpperCase();
             let cls = 'day-cell';
             if (d === todayDay) cls += ' today-col';
-            if (up === 'F') cls += ' cell-folga';
+            if (up === 'F' || up === 'FOLGA') cls += ' cell-folga';
             else if (up === 'FB') cls += ' cell-fb';
             else if (up === 'FA') cls += ' cell-fa';
             else if (up === 'AT') cls += ' cell-at';
-            const display = up === 'F' ? '' : raw;
+            const display = (up === 'F' || up === 'FOLGA') ? '' : escapeHtml(raw);
             cells += `<td class="${cls}" data-colab="${c.id}" data-day="${d}" onclick="toggleDiaEscala(${c.id}, ${d})">${display}</td>`;
           }
           rowsHtml += `
             <tr data-colab-row="${c.id}">
-              <td class="sticky-fb">${c.fb || '0'}</td>
+              <td class="sticky-fb">${escapeHtml(c.fb || '0')}</td>
               <td class="sticky-name">
                 <div class="name-inner">
-                  <span class="name-text" title="${c.nome}">${c.nome}</span>
+                  <span class="name-text" title="${escapeHtml(c.nome)}">${escapeHtml(c.nome)}</span>
                   <button type="button" class="btn-del-inline gestor-only" onclick="removeColaborador(${c.id})" title="Remover">×</button>
                 </div>
               </td>
@@ -2442,10 +2700,10 @@
           document.getElementById('escalaHojeData').textContent = now.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
           const manha = [], noite = [], folga = [];
           escala.forEach(c => {
-            const raw = (c.dias && c.dias[todayDay] !== undefined && c.dias[todayDay] !== '') ? String(c.dias[todayDay]) : (c.horarioPadrao || '6');
+            const raw = getDiaValor(c, todayDay);
             const up = raw.toUpperCase();
-            if (['F', 'FB', 'FA', 'AT'].includes(up)) {
-              folga.push(`${c.nome} (${up === 'F' ? 'Folga' : up})`);
+            if (['F', 'FOLGA', 'FB', 'FA', 'AT'].includes(up)) {
+              folga.push(`${c.nome} (${(up === 'F' || up === 'FOLGA') ? 'Folga' : up})`);
             } else if ((c.grupo || '').toLowerCase().includes('noite') || Number(raw) >= 13) {
               noite.push(`${c.nome} (${raw}h)`);
             } else {
@@ -2453,13 +2711,13 @@
             }
           });
           document.getElementById('hojeManhaList').innerHTML = manha.length
-            ? manha.map(n => `<span class="today-pill">${n}</span>`).join('')
+            ? manha.map(n => `<span class="today-pill">${escapeHtml(n)}</span>`).join('')
             : '<span class="muted">Ninguém escalado</span>';
           document.getElementById('hojeNoiteList').innerHTML = noite.length
-            ? noite.map(n => `<span class="today-pill noite">${n}</span>`).join('')
+            ? noite.map(n => `<span class="today-pill noite">${escapeHtml(n)}</span>`).join('')
             : '<span class="muted">Ninguém escalado</span>';
           document.getElementById('hojeFolgaList').innerHTML = folga.length
-            ? folga.map(n => `<span class="today-pill folga">${n}</span>`).join('')
+            ? folga.map(n => `<span class="today-pill folga">${escapeHtml(n)}</span>`).join('')
             : '<span class="muted">Nenhuma folga/ausência</span>';
         } else {
           hojeCard.style.display = 'none';
@@ -2470,7 +2728,7 @@
       const selColab = document.getElementById('escOcColab');
       const selDia = document.getElementById('escOcDia');
       if (selColab) {
-        selColab.innerHTML = escala.map(c => `<option value="${c.id}">${c.nome}</option>`).join('');
+        selColab.innerHTML = escala.map(c => `<option value="${c.id}">${escapeHtml(c.nome)}</option>`).join('');
       }
       if (selDia) {
         let opts = '';
@@ -2481,6 +2739,74 @@
       }
 
       renderOcorrenciasEscala();
+      bindMatrixCrosshair();
+    }
+
+    function bindMatrixCrosshair() {
+      const table = document.getElementById('escalaMatrixTable');
+      if (!table || table.dataset.crosshairBound) return;
+      table.dataset.crosshairBound = '1';
+
+      const clearHighlight = () => {
+        table.querySelectorAll('.row-highlight, .col-highlight, .cross-highlight').forEach(el => {
+          el.classList.remove('row-highlight', 'col-highlight', 'cross-highlight');
+        });
+      };
+
+      table.addEventListener('mouseover', (e) => {
+        const cell = e.target.closest('td.day-cell');
+        clearHighlight();
+        if (!cell) return;
+        const day = cell.dataset.day;
+        const row = cell.closest('tr');
+        if (row) row.classList.add('row-highlight');
+        table.querySelectorAll(`[data-day="${day}"]`).forEach(el => el.classList.add('col-highlight'));
+        cell.classList.add('cross-highlight');
+      });
+
+      table.addEventListener('mouseleave', clearHighlight);
+    }
+
+    function isBlackOrDarkFill(fill) {
+      if (!fill || fill.type !== 'pattern' || fill.pattern === 'none') return false;
+      const colors = [fill.fgColor, fill.bgColor].filter(Boolean);
+      for (const c of colors) {
+        if (c.argb) {
+          const hex = String(c.argb).replace(/^#/, '');
+          const rgb = hex.length === 8 ? hex.slice(2) : hex;
+          if (rgb.length === 6) {
+            const r = parseInt(rgb.slice(0, 2), 16);
+            const g = parseInt(rgb.slice(2, 4), 16);
+            const b = parseInt(rgb.slice(4, 6), 16);
+            // Considera preto ou cinza escuro como folga semanal
+            if (r < 115 && g < 115 && b < 115) return true;
+          }
+        }
+        // No Excel, theme === 1 é preto (Text 1) e theme === 0 com tint negativo fica escuro
+        if (c.theme === 1 && (c.tint === undefined || c.tint < 0.35)) return true;
+        if (c.theme === 0 && c.tint !== undefined && c.tint < -0.35) return true;
+        if (c.indexed === 0 || c.indexed === 8 || c.indexed === 64) return true;
+      }
+      return false;
+    }
+
+    function extractCellText(cell) {
+      if (!cell || cell.value === null || cell.value === undefined) return '';
+      const v = cell.value;
+      if (typeof v === 'object') {
+        if (v.result !== undefined && v.result !== null) return String(v.result).trim();
+        if (Array.isArray(v.richText)) return v.richText.map(t => t.text || '').join('').trim();
+        if (v.text !== undefined) return String(v.text).trim();
+      }
+      return String(v).trim();
+    }
+
+    function isDayHeaderSequence(vals) {
+      let hits = 0;
+      for (let i = 0; i < Math.min(vals.length, 10); i++) {
+        if (Number(vals[i]) === i + 1) hits++;
+      }
+      return hits >= 5;
     }
 
     window.toggleDiaEscala = (colabId, day) => {
@@ -2489,7 +2815,7 @@
       if (!c) return;
       c.dias = c.dias || {};
       const padrao = c.horarioPadrao || '6';
-      const atual = (c.dias[day] !== undefined && c.dias[day] !== '') ? String(c.dias[day]).toUpperCase() : padrao;
+      const atual = getDiaValor(c, day).toUpperCase();
       const ciclo = [padrao, 'F', 'FB', 'FA', 'AT'];
       const idx = ciclo.indexOf(atual);
       c.dias[day] = ciclo[(idx + 1) % ciclo.length];
@@ -2517,10 +2843,10 @@
       el.innerHTML = filtradas.map(o => `
         <div class="list-item">
           <div>
-            <span class="tag ${o.tipo === 'FA' ? 'tag-alta' : (o.tipo === 'AT' ? 'tag-at' : 'tag-baixa')}">${o.tipo}</span>
+            <span class="tag ${o.tipo === 'FA' ? 'tag-alta' : (o.tipo === 'AT' ? 'tag-at' : 'tag-baixa')}">${escapeHtml(o.tipo)}</span>
             <span class="tag tag-turno">Dia ${o.dia}</span>
-            <h3>${o.nome}</h3>
-            ${o.obs ? `<div class="muted">${o.obs}</div>` : ''}
+            <h3>${escapeHtml(o.nome)}</h3>
+            ${o.obs ? `<div class="muted">${escapeHtml(o.obs)}</div>` : ''}
           </div>
           <button type="button" class="btn-small gestor-only" onclick="desfazerOcorrenciaEscala(${o.id})">Desfazer</button>
         </div>
@@ -2576,37 +2902,124 @@
       showToast('Escala atualizada!');
     });
 
+    document.getElementById('formNovoColab').addEventListener('submit', e => {
+      e.preventDefault();
+      if (!isGestorMode) return;
+      const nome = document.getElementById('novoColabNome').value.trim().toUpperCase();
+      const grupo = document.getElementById('novoColabGrupo').value;
+      const horarioPadrao = document.getElementById('novoColabHorario').value.trim() || '6';
+      if (!nome) return;
+      escala.push({
+        id: Date.now(),
+        grupo,
+        fb: '0',
+        nome,
+        horarioPadrao,
+        dias: {}
+      });
+      save('lopo_escala', escala);
+      e.target.reset();
+      document.getElementById('novoColabHorario').value = grupo.includes('NOITE') ? '14' : '6';
+      renderEscala();
+      showToast(`${nome} adicionado à escala!`);
+    });
+
     document.getElementById('uploadEscala').addEventListener('change', async (e) => {
       const file = e.target.files[0];
-      if (!file || typeof XLSX === 'undefined') return;
+      if (!file) return;
       try {
         const buf = await file.arrayBuffer();
-        const wb = XLSX.read(buf, { type: 'array' });
-        const sheet = wb.Sheets[wb.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+        const ext = (file.name.split('.').pop() || '').toLowerCase();
         const novaEscala = [];
-        let grupoAtual = 'Equipe';
-        rows.forEach((r, idx) => {
-          const nome = String(r[1] || '').trim();
-          if (!nome || nome.toLowerCase().includes('colaborador') || nome.toLowerCase().includes('escala')) return;
-          if (!r[2] && !r[3] && !r[4]) {
-            grupoAtual = nome;
-            return;
-          }
-          const dias = {};
-          for (let d = 1; d <= 31; d++) {
-            const val = String(r[d + 1] || '').trim();
-            if (val) dias[d] = val;
-          }
-          novaEscala.push({
-            id: Date.now() + idx,
-            grupo: grupoAtual,
-            fb: String(r[0] || '0').trim() || '0',
-            nome,
-            horarioPadrao: '6',
-            dias
+        let grupoAtual = 'FUNCIONÁRIOS MANHÃ';
+
+        if (ext === 'xlsx' && typeof ExcelJS !== 'undefined') {
+          const workbook = new ExcelJS.Workbook();
+          await workbook.xlsx.load(buf);
+          const sheet = workbook.worksheets[0];
+
+          sheet.eachRow({ includeEmpty: false }, (row, rowNumber) => {
+            const fbVal = extractCellText(row.getCell(1));
+            const nome = extractCellText(row.getCell(2));
+
+            if (!nome) return;
+
+            const sampleDays = [];
+            for (let d = 1; d <= 10; d++) {
+              sampleDays.push(extractCellText(row.getCell(d + 2)));
+            }
+
+            if (isGroupHeaderName(nome) || isDayHeaderSequence(sampleDays)) {
+              if (isGroupHeaderName(nome)) {
+                grupoAtual = nome.toUpperCase();
+              }
+              return;
+            }
+            if (isIgnoredRowName(nome)) return;
+
+            // Ignora linha das iniciais dos dias da semana (T, Q, Q, S, S, D...)
+            const onlyDow = sampleDays.filter(Boolean).every(v => /^[DSTQ]$/.test(v.toUpperCase()));
+            if (onlyDow && sampleDays.filter(Boolean).length >= 5) return;
+
+            const dias = {};
+            for (let d = 1; d <= 31; d++) {
+              const cell = row.getCell(d + 2);
+              const txt = extractCellText(cell);
+              const up = txt.toUpperCase();
+              const fill = cell.fill || (cell.style && cell.style.fill);
+              // Célula pintada de preto/escuro, escrita F/FOLGA ou vazia na linha do colaborador = Folga Semanal (F)
+              if (isBlackOrDarkFill(fill) || !txt || up === 'F' || up === 'FOLGA') {
+                dias[d] = 'F';
+              } else {
+                dias[d] = up;
+              }
+            }
+
+            const horarioPadrao = detectHorarioPadrao(dias, grupoAtual);
+            novaEscala.push({
+              id: Date.now() + rowNumber,
+              grupo: grupoAtual,
+              fb: /^\d+$/.test(fbVal) ? fbVal : '0',
+              nome,
+              horarioPadrao,
+              dias
+            });
           });
-        });
+        } else if (typeof XLSX !== 'undefined') {
+          const wb = XLSX.read(buf, { type: 'array', cellStyles: true });
+          const sheet = wb.Sheets[wb.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+
+          rows.forEach((r, idx) => {
+            const fbVal = String(r[0] || '').trim();
+            const nome = String(r[1] || '').trim();
+            if (!nome) return;
+
+            const sampleDays = r.slice(2, 12).map(v => String(v || '').trim());
+            if (isGroupHeaderName(nome) || isDayHeaderSequence(sampleDays)) {
+              if (isGroupHeaderName(nome)) grupoAtual = nome.toUpperCase();
+              return;
+            }
+            if (isIgnoredRowName(nome)) return;
+
+            const dias = {};
+            for (let d = 1; d <= 31; d++) {
+              const val = String(r[d + 1] || '').trim().toUpperCase();
+              // Em fallback CSV/XLS sem cor, célula vazia no meio de horários vira folga (F)
+              dias[d] = val || 'F';
+            }
+
+            novaEscala.push({
+              id: Date.now() + idx,
+              grupo: grupoAtual,
+              fb: /^\d+$/.test(fbVal) ? fbVal : '0',
+              nome,
+              horarioPadrao: detectHorarioPadrao(dias, grupoAtual),
+              dias
+            });
+          });
+        }
+
         if (novaEscala.length) {
           escala = novaEscala;
           save('lopo_escala', escala);
@@ -2640,10 +3053,10 @@
         return `
           <div class="list-item">
             <div>
-              <span class="tag tag-turno">${o.turno}</span>
-              <span class="tag ${cls}">${o.prioridade}</span>
-              <p style="margin:4px 0; font-size:0.9rem;">${o.texto}</p>
-              <div class="muted">Por <strong>${o.resp}</strong> • ${o.data}</div>
+              <span class="tag tag-turno">${escapeHtml(o.turno)}</span>
+              <span class="tag ${cls}">${escapeHtml(o.prioridade)}</span>
+              <p style="margin:4px 0; font-size:0.9rem; white-space:pre-line;">${escapeHtml(o.texto)}</p>
+              <div class="muted">Por <strong>${escapeHtml(o.resp)}</strong> • ${escapeHtml(o.data)}</div>
             </div>
             <button type="button" class="btn-small gestor-only" onclick="removeOcorrencia(${o.id})">Excluir</button>
           </div>
@@ -2669,6 +3082,7 @@
       });
       save('lopo_ocorrencias', ocorrencias);
       e.target.reset();
+      prefillResponsavelInputs();
       renderOcorrencias();
       showToast('Ocorrência registrada!');
     });
@@ -2701,10 +3115,10 @@
       container.innerHTML = desperdicios.map(d => `
         <div class="list-item">
           <div>
-            <span class="tag tag-turno">${d.turno || '—'}</span>
-            <span class="tag tag-media">${d.qtd} ${d.unidade || 'un'}</span>
-            <h3>${d.item}</h3>
-            <div class="muted">Resp.: <strong>${d.resp || '—'}</strong> • ${d.data}</div>
+            <span class="tag tag-turno">${escapeHtml(d.turno || '—')}</span>
+            <span class="tag tag-media">${escapeHtml(d.qtd)} ${escapeHtml(d.unidade || 'un')}</span>
+            <h3>${escapeHtml(d.item)}</h3>
+            <div class="muted">Resp.: <strong>${escapeHtml(d.resp || '—')}</strong> • ${escapeHtml(d.data)}</div>
           </div>
           <button class="btn-small gestor-only" onclick="removeDesperdicio(${d.id})">Excluir</button>
         </div>
@@ -2730,6 +3144,7 @@
       });
       save('lopo_desperdicios', desperdicios);
       e.target.reset();
+      prefillResponsavelInputs();
       renderDesperdicios();
       showToast('Perda registrada!');
     });
@@ -2764,10 +3179,10 @@
       container.innerHTML = lista.map(p => `
         <details class="pop-item">
           <summary>
-            <span>${p.titulo}</span>
+            <span>${escapeHtml(p.titulo)}</span>
             <button type="button" class="btn-small gestor-only" onclick="event.preventDefault(); removePop(${p.id})">Excluir</button>
           </summary>
-          <div class="pop-body">${p.conteudo}</div>
+          <div class="pop-body">${escapeHtml(p.conteudo)}</div>
         </details>
       `).join('');
     }
@@ -2851,6 +3266,15 @@
       return email ? email.split('@')[0] : 'Líder';
     }
 
+    function prefillResponsavelInputs() {
+      if (!isGestorMode) return;
+      const nome = getLeaderDisplayName();
+      const ocResp = document.getElementById('ocResp');
+      const despResp = document.getElementById('despResp');
+      if (ocResp && !ocResp.value) ocResp.value = nome;
+      if (despResp && !despResp.value) despResp.value = nome;
+    }
+
     function renderChecklist() {
       const container = document.getElementById('listaChecklist');
       if (!container) return;
@@ -2860,6 +3284,7 @@
 
       const total = checklistItems.length;
       const doneTotal = checklistItems.filter(item => dayLog[item.id] && dayLog[item.id].done).length;
+      const pendingTotal = Math.max(0, total - doneTotal);
       const pct = total ? Math.round((doneTotal / total) * 100) : 0;
 
       document.getElementById('chkDoneCount').textContent = doneTotal;
@@ -2869,46 +3294,111 @@
       bar.style.width = pct + '%';
       bar.classList.toggle('done', pct === 100 && total > 0);
 
+      // Atualiza contadores nos botões de filtro
+      const stageCounts = {
+        Todas: `${doneTotal}/${total}`,
+        Pendentes: `${pendingTotal}`,
+        Manhã: `${checklistItems.filter(i => i.etapa === 'Manhã' && dayLog[i.id] && dayLog[i.id].done).length}/${checklistItems.filter(i => i.etapa === 'Manhã').length}`,
+        Passagem: `${checklistItems.filter(i => i.etapa === 'Passagem' && dayLog[i.id] && dayLog[i.id].done).length}/${checklistItems.filter(i => i.etapa === 'Passagem').length}`,
+        Noite: `${checklistItems.filter(i => i.etapa === 'Noite' && dayLog[i.id] && dayLog[i.id].done).length}/${checklistItems.filter(i => i.etapa === 'Noite').length}`
+      };
+      document.querySelectorAll('#chkFilterRow .chk-filter-btn').forEach(btn => {
+        const etapa = btn.dataset.etapa;
+        btn.textContent = `${etapa} (${stageCounts[etapa] ?? 0})`;
+      });
+
+      // Renderiza resumo clicável dos últimos 7 dias
+      const weekStrip = document.getElementById('chkWeekStrip');
+      if (weekStrip) {
+        const pills = [];
+        const base = new Date();
+        for (let offset = 6; offset >= 0; offset--) {
+          const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() - offset);
+          const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+          const lbl = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+          const dLog = checklistLogs[iso] || {};
+          const dDone = checklistItems.filter(i => dLog[i.id] && dLog[i.id].done).length;
+          const dPct = total ? Math.round((dDone / total) * 100) : 0;
+          let cls = 'chk-day-pill';
+          if (dPct === 100 && total > 0) cls += ' is-done';
+          else if (dPct > 0) cls += ' is-partial';
+          if (iso === dateKey) cls += ' is-selected';
+          pills.push(`
+            <button type="button" class="${cls}" onclick="selectChecklistDate('${iso}')" title="Ver checklist de ${lbl}">
+              <span class="day-lbl">${offset === 0 ? 'Hoje' : lbl}</span>
+              <span class="day-pct">${dPct}%</span>
+            </button>
+          `);
+        }
+        weekStrip.innerHTML = pills.join('');
+      }
+
       const filtrados = chkFiltroEtapa === 'Todas'
         ? checklistItems
-        : checklistItems.filter(item => item.etapa === chkFiltroEtapa);
+        : (chkFiltroEtapa === 'Pendentes'
+          ? checklistItems.filter(item => !(dayLog[item.id] && dayLog[item.id].done))
+          : checklistItems.filter(item => item.etapa === chkFiltroEtapa));
 
       if (!filtrados.length) {
-        container.innerHTML = '<div class="empty-state">Nenhuma tarefa cadastrada nesta etapa.</div>';
+        container.innerHTML = chkFiltroEtapa === 'Pendentes'
+          ? '<div class="empty-state">🎉 Todas as tarefas do dia foram concluídas!</div>'
+          : '<div class="empty-state">Nenhuma tarefa cadastrada nesta etapa.</div>';
         return;
       }
 
       container.innerHTML = filtrados.map(item => {
         const reg = dayLog[item.id];
         const isDone = Boolean(reg && reg.done);
+        const noteText = reg && reg.note ? String(reg.note).trim() : '';
         const tagCls = item.etapa === 'Manhã' ? 'tag-baixa' : (item.etapa === 'Passagem' ? 'tag-media' : 'tag-at');
+        const idxGlobal = checklistItems.findIndex(i => i.id === item.id);
         return `
           <div class="checklist-item ${isDone ? 'done' : ''}">
             <label class="chk-left" style="margin:0;">
               <input type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleChecklistItem(${item.id})" />
               <div>
-                <span class="tag ${tagCls}">${item.etapa}</span>
-                <div class="chk-title">${item.texto}</div>
-                ${isDone ? `<div class="chk-meta">✔ Feito por ${reg.by} às ${reg.time}</div>` : ''}
+                <span class="tag ${tagCls}">${escapeHtml(item.etapa)}</span>
+                <div class="chk-title">${escapeHtml(item.texto)}</div>
+                ${isDone ? `<div class="chk-meta">✔ Feito por ${escapeHtml(reg.by)} às ${escapeHtml(reg.time)}</div>` : ''}
+                ${noteText ? `<div class="chk-note-box">💬 ${escapeHtml(noteText)}${reg.noteBy ? ` <em>(${escapeHtml(reg.noteBy)})</em>` : ''}</div>` : ''}
               </div>
             </label>
-            <button type="button" class="btn-small" onclick="removeChecklistItem(${item.id})">Excluir</button>
+            <div class="chk-actions">
+              <button type="button" class="chk-icon-btn ${noteText ? 'has-note' : ''}" onclick="openChkNoteModal(${item.id})" title="Adicionar/editar observação">💬</button>
+              <button type="button" class="chk-icon-btn" onclick="moveChecklistItem(${item.id}, -1)" ${idxGlobal <= 0 ? 'disabled style="opacity:0.35;cursor:default;"' : ''} title="Mover para cima">↑</button>
+              <button type="button" class="chk-icon-btn" onclick="moveChecklistItem(${item.id}, 1)" ${idxGlobal >= checklistItems.length - 1 ? 'disabled style="opacity:0.35;cursor:default;"' : ''} title="Mover para baixo">↓</button>
+              <button type="button" class="btn-small" onclick="removeChecklistItem(${item.id})" title="Excluir tarefa">×</button>
+            </div>
           </div>
         `;
       }).join('');
     }
 
+    window.selectChecklistDate = (isoDate) => {
+      if (chkDataInput) {
+        chkDataInput.value = isoDate;
+      }
+      renderChecklist();
+    };
+
     window.toggleChecklistItem = (itemId) => {
       if (!isGestorMode) return;
       const dateKey = (chkDataInput && chkDataInput.value) ? chkDataInput.value : getTodayIsoDate();
       checklistLogs[dateKey] = checklistLogs[dateKey] || {};
-      const current = checklistLogs[dateKey][itemId];
+      const current = checklistLogs[dateKey][itemId] || {};
 
-      if (current && current.done) {
-        delete checklistLogs[dateKey][itemId];
+      if (current.done) {
+        // Grava explicitamente done: false para sobrescrever no Firebase mesmo com merge: true, preservando eventual nota
+        checklistLogs[dateKey][itemId] = {
+          ...current,
+          done: false,
+          by: '',
+          time: ''
+        };
       } else {
         const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
         checklistLogs[dateKey][itemId] = {
+          ...current,
           done: true,
           by: getLeaderDisplayName(),
           time: hora
@@ -2916,6 +3406,104 @@
       }
       save(CHK_LOGS_KEY, checklistLogs);
       renderChecklist();
+    };
+
+    window.openChkNoteModal = (itemId) => {
+      if (!isGestorMode) return;
+      const item = checklistItems.find(i => i.id === itemId);
+      if (!item) return;
+      const dateKey = (chkDataInput && chkDataInput.value) ? chkDataInput.value : getTodayIsoDate();
+      const reg = (checklistLogs[dateKey] && checklistLogs[dateKey][itemId]) || {};
+      document.getElementById('chkNoteItemId').value = itemId;
+      document.getElementById('chkNoteItemLabel').textContent = `[${item.etapa}] ${item.texto}`;
+      document.getElementById('chkNoteText').value = reg.note || '';
+      document.getElementById('chkNoteModal').classList.add('open');
+      setTimeout(() => document.getElementById('chkNoteText').focus(), 50);
+    };
+
+    window.limparNotaChecklist = () => {
+      const itemId = Number(document.getElementById('chkNoteItemId').value);
+      const dateKey = (chkDataInput && chkDataInput.value) ? chkDataInput.value : getTodayIsoDate();
+      checklistLogs[dateKey] = checklistLogs[dateKey] || {};
+      const current = checklistLogs[dateKey][itemId] || { done: false, by: '', time: '' };
+      checklistLogs[dateKey][itemId] = { ...current, note: '', noteBy: '' };
+      save(CHK_LOGS_KEY, checklistLogs);
+      closeModal('chkNoteModal');
+      renderChecklist();
+      showToast('Observação removida.');
+    };
+
+    document.getElementById('formChkNote').addEventListener('submit', e => {
+      e.preventDefault();
+      if (!isGestorMode) return;
+      const itemId = Number(document.getElementById('chkNoteItemId').value);
+      const note = document.getElementById('chkNoteText').value.trim();
+      const dateKey = (chkDataInput && chkDataInput.value) ? chkDataInput.value : getTodayIsoDate();
+      checklistLogs[dateKey] = checklistLogs[dateKey] || {};
+      const current = checklistLogs[dateKey][itemId] || { done: false, by: '', time: '' };
+      checklistLogs[dateKey][itemId] = {
+        ...current,
+        note,
+        noteBy: note ? getLeaderDisplayName() : ''
+      };
+      save(CHK_LOGS_KEY, checklistLogs);
+      closeModal('chkNoteModal');
+      renderChecklist();
+      showToast(note ? 'Observação salva no checklist!' : 'Observação limpa.');
+    });
+
+    window.moveChecklistItem = (itemId, delta) => {
+      if (!isGestorMode) return;
+      const idx = checklistItems.findIndex(i => i.id === itemId);
+      const target = idx + delta;
+      if (idx < 0 || target < 0 || target >= checklistItems.length) return;
+      const [moved] = checklistItems.splice(idx, 1);
+      checklistItems.splice(target, 0, moved);
+      save(CHK_ITEMS_KEY, checklistItems);
+      renderChecklist();
+    };
+
+    window.copiarChecklistWhatsApp = async () => {
+      const dateKey = (chkDataInput && chkDataInput.value) ? chkDataInput.value : getTodayIsoDate();
+      const [y, m, d] = dateKey.split('-');
+      const dataBr = `${d}/${m}/${y}`;
+      const dayLog = checklistLogs[dateKey] || {};
+      const total = checklistItems.length;
+      const doneTotal = checklistItems.filter(i => dayLog[i.id] && dayLog[i.id].done).length;
+      const pct = total ? Math.round((doneTotal / total) * 100) : 0;
+
+      const etapas = ['Manhã', 'Passagem', 'Noite'];
+      const blocos = [];
+      etapas.forEach(etapa => {
+        const itens = checklistItems.filter(i => i.etapa === etapa);
+        if (!itens.length) return;
+        blocos.push(`*${etapa.toUpperCase()}*`);
+        itens.forEach(item => {
+          const reg = dayLog[item.id];
+          const isDone = Boolean(reg && reg.done);
+          const status = isDone ? `✅ ${item.texto} _(${reg.by} • ${reg.time})_` : `⬜ ${item.texto}`;
+          blocos.push(status);
+          if (reg && reg.note) {
+            blocos.push(`   💬 _Obs: ${reg.note}_`);
+          }
+        });
+        blocos.push('');
+      });
+
+      const texto = [
+        `📋 *CHECKLIST DAS LÍDERES — LOPO CAFÉ*`,
+        `📅 Data: ${dataBr} • Progresso: *${doneTotal}/${total} (${pct}%)*`,
+        ``,
+        ...blocos
+      ].join('\n').trim();
+
+      try {
+        await navigator.clipboard.writeText(texto);
+        showToast('Checklist copiado para o WhatsApp!');
+      } catch (err) {
+        console.error('Erro ao copiar checklist:', err);
+        showToast('Não foi possível copiar automaticamente.');
+      }
     };
 
     window.removeChecklistItem = (itemId) => {
