@@ -1,28 +1,2230 @@
-<!-- ... existing code ... -->
-        if (data.metas) {
-          metas = { ...DEFAULT_METAS, ...data.metas };
-          localStorage.setItem('lopo_metas', JSON.stringify(metas));
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal do Gestor — Lopo Café</title>
+
+  <!-- Fontes -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- ExcelJS (lê células pintadas de preto no .xlsx) + SheetJS (fallback .xls/.csv) -->
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <!-- Firebase Compat SDK (Auth + Firestore) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <style>
+    :root {
+      --bg: #f3f7f4;
+      --surface: #ffffff;
+      --surface-soft: #f6faf7;
+      --border: #d8e5dc;
+      --text: #132a1e;
+      --muted: #526b5e;
+      --primary: #1b4332;
+      --primary-hover: #112d21;
+      --accent: #2d6a4f;
+      --accent-soft: #e6f4ec;
+      --success: #1f7a4c;
+      --success-bg: #e7f6ee;
+      --danger: #c0392b;
+      --danger-bg: #fdecea;
+      --warning: #b7791f;
+      --warning-bg: #fef7e0;
+      --info: #1d5fa7;
+      --info-bg: #e8f1fc;
+      --radius: 14px;
+      --shadow: 0 6px 20px rgba(27, 67, 50, 0.07);
+      --sidebar-w: 248px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ============ TELA DE LOGIN ============ */
+    .login-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at top right, #2d6a4f, #0f291e 65%);
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 410px;
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 32px 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .login-brand {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .login-logo {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #fff;
+      font-size: 1.7rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+      box-shadow: 0 10px 24px rgba(27, 67, 50, 0.28);
+    }
+/* ... existing code ... -->
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: var(--sidebar-w);
+      background: var(--primary);
+      color: #eef7f1;
+      display: flex;
+      flex-direction: column;
+      padding: 20px 14px;
+      z-index: 40;
+      transition: transform 0.25s ease;
+    }
+/* ... existing code ... -->
+    .sidebar-brand small {
+      display: block;
+      font-size: 0.74rem;
+      color: #b7d7c5;
+      margin-top: 2px;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 11px 14px;
+      border: none;
+      border-radius: 11px;
+      background: transparent;
+      color: #d8ece0;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.18s, color 0.18s;
+    }
+
+    .nav-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+    }
+
+    .nav-btn.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 6px 14px rgba(45, 106, 79, 0.35);
+    }
+
+    .sidebar-footer {
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 0.76rem;
+      color: #a7cab6;
+      line-height: 1.45;
+    }
+/* ... existing code ... -->
+    .role-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: var(--accent-soft);
+      color: var(--primary);
+      border: 1px solid #b7dec8;
+    }
+/* ... existing code ... -->
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(45, 106, 79, 0.18);
+    }
+/* ... existing code ... -->
+    .btn-accent {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-accent:hover { background: #22543d; }
+
+    .btn-soft {
+      background: var(--surface-soft);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-soft:hover { background: #e7f1ea; }
+/* ... existing code ... -->
+    .progress-bar {
+      width: 100%;
+      height: 11px;
+      background: #e2ece5;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 10px 0 6px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #2d6a4f, #40916c);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .progress-fill.done {
+      background: linear-gradient(90deg, #1f7a4c, #34a86e);
+    }
+
+    .summary-strip {
+      background: linear-gradient(135deg, var(--primary), #2d6a4f);
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .summary-strip strong { font-size: 1.15rem; }
+    .summary-strip span { font-size: 0.85rem; color: #cbe6d6; }
+
+    /* ============ ESCALA (MATRIZ EXCEL) ============ */
+    .today-card {
+      background: linear-gradient(135deg, #f0f9f4, #ffffff);
+      border: 1px solid #b7dec8;
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 16px;
+    }
+/* ... existing code ... -->
+    .matrix-table .group-row td {
+      background: #e8f5e9;
+      color: #1b4332;
+      font-weight: 800;
+      text-align: left;
+      padding: 6px 10px;
+      letter-spacing: 0.03em;
+    }
+/* ... existing code ... -->
+    .crosshair-row td:not(.cell-folga) {
+      background-color: #f0f9f4;
+    }
+
+    .crosshair-col:not(.cell-folga):not(.today-col) {
+      background-color: #e4f5ea !important;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ============ TELA DE LOGIN ============ */
+    .login-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at top right, #4c2f20, #23140d 65%);
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 410px;
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 32px 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .login-brand {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .login-logo {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #fff;
+      font-size: 1.7rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+      box-shadow: 0 10px 24px rgba(59, 35, 23, 0.25);
+    }
+
+    .login-brand h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      color: var(--primary);
+    }
+
+    .login-brand p {
+      margin: 4px 0 0;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .login-error {
+      display: none;
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid #f5c6c2;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      margin-bottom: 14px;
+      line-height: 1.45;
+    }
+
+    .password-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .password-wrap input {
+      padding-right: 42px;
+    }
+
+    .btn-eye {
+      position: absolute;
+      right: 8px;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      font-size: 1.05rem;
+      padding: 4px 6px;
+      color: var(--muted);
+    }
+
+    .login-footer {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--accent);
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0;
+      font-size: 0.8rem;
+      text-decoration: underline;
+    }
+
+    /* ============ LAYOUT PRINCIPAL ============ */
+    .app-shell {
+      display: none;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: var(--sidebar-w);
+      background: var(--primary);
+      color: #f9f3eb;
+      display: flex;
+      flex-direction: column;
+      padding: 20px 14px;
+      z-index: 40;
+      transition: transform 0.25s ease;
+    }
+
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 6px 10px 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      margin-bottom: 14px;
+    }
+
+    .sidebar-brand .badge-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 1.25rem;
+      flex-shrink: 0;
+    }
+
+    .sidebar-brand h2 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .sidebar-brand small {
+      display: block;
+      font-size: 0.74rem;
+      color: #d9c5b2;
+      margin-top: 2px;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 11px 14px;
+      border: none;
+      border-radius: 11px;
+      background: transparent;
+      color: #eadfd4;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.18s, color 0.18s;
+    }
+
+    .nav-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+    }
+
+    .nav-btn.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 6px 14px rgba(197, 137, 54, 0.35);
+    }
+
+    .sidebar-footer {
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 0.76rem;
+      color: #ccb7a3;
+      line-height: 1.45;
+    }
+
+    .sync-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #9ca3af;
+      margin-right: 6px;
+    }
+
+    .sync-dot.online { background: #34d399; }
+    .sync-dot.saving { background: #fbbf24; }
+    .sync-dot.error { background: #f87171; }
+
+    .main-area {
+      margin-left: var(--sidebar-w);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .menu-toggle {
+      display: none;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 1.15rem;
+      cursor: pointer;
+    }
+
+    .topbar-title h1 {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .topbar-title span {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .role-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: var(--accent-soft);
+      color: var(--primary);
+      border: 1px solid #ead1aa;
+    }
+
+    .role-pill.equipe {
+      background: #eef2f6;
+      color: #334155;
+      border-color: #cbd5e1;
+    }
+
+    .content {
+      padding: 22px;
+      max-width: 1380px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .tab-section { display: none; }
+    .tab-section.active { display: block; }
+
+    /* ============ COMPONENTES GERAIS ============ */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .muted { color: var(--muted); font-size: 0.85rem; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      color: var(--text);
+      background: #fff;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(197, 137, 54, 0.18);
+    }
+
+    textarea { resize: vertical; min-height: 76px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s, background 0.16s, border-color 0.16s;
+      white-space: nowrap;
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-accent:hover { background: #ad7428; }
+
+    .btn-soft {
+      background: var(--surface-soft);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-soft:hover { background: #efe8de; }
+
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+    }
+    .btn-success:hover { background: #16603b; }
+
+    .btn-danger {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: #f3c4bf;
+    }
+    .btn-danger:hover { background: #fadbd8; }
+
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; border-radius: 8px; }
+
+    .gestor-only { display: none; }
+    body.is-gestor .gestor-only { display: revert; }
+    body.is-gestor .gestor-only.flex { display: inline-flex; }
+    body.is-gestor .gestor-only.block { display: block; }
+    body.is-gestor .gestor-only.nav-btn { display: flex; }
+
+    /* ============ METAS ============ */
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .kpi-value {
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin: 6px 0 4px;
+    }
+
+    .kpi-sub {
+      font-size: 0.83rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 11px;
+      background: #ece5dc;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 10px 0 6px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), #e0a74d);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .progress-fill.done {
+      background: linear-gradient(90deg, #1f7a4c, #34a86e);
+    }
+
+    .summary-strip {
+      background: linear-gradient(135deg, var(--primary), #543322);
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .summary-strip strong { font-size: 1.15rem; }
+    .summary-strip span { font-size: 0.85rem; color: #ead7c3; }
+
+    /* ============ ESCALA (MATRIZ EXCEL) ============ */
+    .today-card {
+      background: linear-gradient(135deg, #fffaf0, #ffffff);
+      border: 1px solid #ead1aa;
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 16px;
+    }
+
+    .today-groups {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .today-box {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .today-box h4 {
+      margin: 0 0 8px;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .today-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .today-pill {
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--primary);
+    }
+
+    .today-pill.noite {
+      background: #ede9fe;
+      color: #4c1d95;
+    }
+
+    .today-pill.folga {
+      background: #f1f5f9;
+      color: #475569;
+    }
+
+    .escala-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-box {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      border: 1px solid rgba(0, 0, 0, 0.15);
+      display: inline-block;
+    }
+
+    .matrix-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+    }
+
+    .matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+      min-width: 960px;
+    }
+
+    .matrix-table th, .matrix-table td {
+      border: 1px solid #d7cfc5;
+      text-align: center;
+      padding: 5px 4px;
+      min-width: 30px;
+      height: 30px;
+      user-select: none;
+    }
+
+    .matrix-table .row-title th {
+      background: #6ea458;
+      color: #111;
+      font-weight: 800;
+      font-size: 0.8rem;
+    }
+
+    .matrix-table .row-dow th {
+      background: #f5f2ec;
+      color: #4b433d;
+      font-weight: 700;
+    }
+
+    .matrix-table .sticky-fb {
+      position: sticky;
+      left: 0;
+      z-index: 4;
+      min-width: 40px;
+      background: #eef5e9;
+      font-weight: 700;
+    }
+
+    .matrix-table .sticky-name {
+      position: sticky;
+      left: 40px;
+      z-index: 4;
+      min-width: 185px;
+      text-align: left;
+      padding: 5px 8px;
+      background: #eef5e9;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .matrix-table thead .sticky-fb,
+    .matrix-table thead .sticky-name {
+      z-index: 6;
+    }
+
+    .matrix-table .row-title .sticky-fb,
+    .matrix-table .row-title .sticky-name {
+      background: #6ea458;
+    }
+
+    .matrix-table .row-dow .sticky-fb,
+    .matrix-table .row-dow .sticky-name {
+      background: #f5f2ec;
+    }
+
+    .matrix-table .group-row td {
+      background: #fff4d9;
+      color: #3b2317;
+      font-weight: 800;
+      text-align: left;
+      padding: 6px 10px;
+      letter-spacing: 0.03em;
+    }
+
+    .matrix-table .day-cell {
+      font-weight: 700;
+      cursor: default;
+      transition: filter 0.1s;
+    }
+
+    body.is-gestor .matrix-table .day-cell { cursor: pointer; }
+    body.is-gestor .matrix-table .day-cell:hover { filter: brightness(0.92); }
+
+    .cell-folga {
+      background: #000000 !important;
+      color: #000000 !important;
+    }
+
+    .cell-fb {
+      background: #d8ead3 !important;
+      color: #165e2d !important;
+    }
+
+    .cell-fa {
+      background: #f8d7da !important;
+      color: #9e1c24 !important;
+    }
+
+    .cell-at {
+      background: #d6e9ff !important;
+      color: #114b8a !important;
+    }
+
+    .today-col {
+      background: #c58936 !important;
+      color: #fff !important;
+    }
+
+    .today-cell {
+      box-shadow: inset 0 0 0 2px #c58936;
+    }
+
+    .crosshair-row td:not(.cell-folga) {
+      background-color: #fff8eb;
+    }
+
+    .crosshair-col:not(.cell-folga):not(.today-col) {
+      background-color: #fff3db !important;
+    }
+
+    .name-cell-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .btn-del-colab {
+      background: transparent;
+      border: none;
+      color: #b4534a;
+      font-weight: 800;
+      cursor: pointer;
+      padding: 0 4px;
+      font-size: 0.9rem;
+    }
+
+    .btn-del-colab:hover { color: var(--danger); }
+
+    /* ============ CHECKLIST ============ */
+    .week-strip {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .week-day-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      border-radius: 10px;
+      padding: 8px 6px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s;
+    }
+
+    .week-day-btn.active {
+      border-color: var(--primary);
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .week-day-btn.done-day:not(.active) {
+      border-color: #9dd4b5;
+      background: var(--success-bg);
+    }
+
+    .week-day-btn.partial-day:not(.active) {
+      border-color: #ebd08f;
+      background: var(--warning-bg);
+    }
+
+    .week-day-btn small { display: block; font-size: 0.7rem; opacity: 0.85; }
+    .week-day-btn strong { display: block; font-size: 0.86rem; margin: 2px 0; }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .filter-pill {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .filter-pill.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .checklist-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+      margin-bottom: 9px;
+      transition: background 0.15s;
+    }
+
+    .checklist-item.done {
+      background: #f5fbf7;
+      border-color: #c5e6d2;
+    }
+
+    .checklist-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      flex: 1;
+      cursor: pointer;
+    }
+
+    .checklist-left input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      margin-top: 2px;
+      accent-color: var(--success);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .checklist-text {
+      font-size: 0.92rem;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+
+    .checklist-item.done .checklist-text {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .checklist-meta {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 4px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .checklist-note {
+      margin-top: 6px;
+      font-size: 0.8rem;
+      background: var(--warning-bg);
+      color: #784f0f;
+      padding: 5px 9px;
+      border-radius: 8px;
+      display: inline-block;
+    }
+
+    .checklist-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .stage-badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--primary);
+    }
+
+    /* ============ LISTAS (OCORRÊNCIAS / PERDAS / POPS) ============ */
+    .item-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 15px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+      margin-bottom: 10px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .badge-alta { background: var(--danger-bg); color: var(--danger); }
+    .badge-media { background: var(--warning-bg); color: var(--warning); }
+    .badge-baixa { background: var(--success-bg); color: var(--success); }
+    .badge-info { background: var(--info-bg); color: var(--info); }
+
+    details.pop-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+      padding: 12px 15px;
+      margin-bottom: 10px;
+    }
+
+    details.pop-item summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      list-style: none;
+    }
+
+    details.pop-item summary::-webkit-details-marker { display: none; }
+
+    .pop-body {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      white-space: pre-wrap;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color: var(--text);
+    }
+
+    /* ============ MODAL & TOAST ============ */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 13, 9, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 80;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 540px;
+      background: var(--surface);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .toast {
+      background: var(--primary);
+      color: #fff;
+      padding: 11px 16px;
+      border-radius: 11px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.22);
+      animation: fadeUp 0.2s ease;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .sidebar-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      z-index: 35;
+    }
+
+    .sidebar-overlay.open { display: block; }
+
+    @media (max-width: 900px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .main-area { margin-left: 0; }
+      .menu-toggle { display: inline-flex; }
+      .grid-2, .grid-3, .today-groups { grid-template-columns: 1fr; }
+      .week-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .content { padding: 14px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ============ TELA DE LOGIN ============ -->
+  <div id="loginScreen" class="login-screen">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="login-logo">☕</div>
+        <h1>Lopo Café • Portal</h1>
+        <p>Pier B — Acesso restrito à equipe e gestão</p>
+      </div>
+
+      <div id="loginError" class="login-error"></div>
+
+      <form id="loginForm">
+        <div style="margin-bottom:13px;">
+          <label for="loginEmail">Usuário ou E-mail</label>
+          <input id="loginEmail" type="text" placeholder="ex: equipe ou seuemail@gmail.com" autocomplete="username" required />
+        </div>
+
+        <div style="margin-bottom:18px;">
+          <label for="loginPassword">Senha</label>
+          <div class="password-wrap">
+            <input id="loginPassword" type="password" placeholder="Digite sua senha" autocomplete="current-password" required />
+            <button type="button" id="togglePasswordBtn" class="btn-eye" title="Mostrar ou ocultar senha">👁️</button>
+          </div>
+        </div>
+
+        <button type="submit" id="loginSubmitBtn" class="btn btn-primary" style="width:100%; padding:12px;">
+          Entrar no Portal
+        </button>
+      </form>
+
+      <div class="login-footer">
+        <span id="loginFbStatus">Firebase: verificando...</span>
+        <button type="button" class="link-btn" onclick="openFirebaseModal()">⚙️ Configurar Firebase</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ APLICATIVO PRINCIPAL ============ -->
+  <div id="appShell" class="app-shell">
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-brand">
+        <div class="badge-icon">☕</div>
+        <div>
+          <h2>Lopo Café</h2>
+          <small>Portal do Gestor • Pier B</small>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-btn active" data-tab="metas">📊 Metas</button>
+        <button class="nav-btn" data-tab="escala">🗓️ Escala Mensal</button>
+        <button class="nav-btn gestor-only" data-tab="checklist">✅ Checklist</button>
+        <button class="nav-btn gestor-only" data-tab="ocorrencias">📝 Ocorrências</button>
+        <button class="nav-btn gestor-only" data-tab="perdas">🗑️ Perdas</button>
+        <button class="nav-btn" data-tab="pops">📚 POPs</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div><span id="syncDot" class="sync-dot"></span><span id="syncText">Aguardando sincronização...</span></div>
+        <div id="loggedUserEmail" style="margin-top:4px; word-break:break-all; opacity:0.85;"></div>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="menuToggle" class="menu-toggle" aria-label="Abrir menu">☰</button>
+          <div class="topbar-title">
+            <h1 id="pageTitle">Metas da Loja</h1>
+            <span id="todayDateText"></span>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <span id="rolePill" class="role-pill">👁️ Modo Equipe</span>
+          <button class="btn btn-success btn-sm gestor-only flex" onclick="copyWhatsAppSummary()">📋 Resumo WhatsApp</button>
+          <button class="btn btn-soft btn-sm gestor-only flex" onclick="openFirebaseModal()">☁️ Firebase / Backup</button>
+          <button class="btn btn-danger btn-sm" onclick="logoutUser()">🚪 Sair</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- ============ ABA 1: METAS ============ -->
+        <section id="tab-metas" class="tab-section active">
+          <div class="summary-strip">
+            <div>
+              <span>Falta para bater o Faturamento</span><br />
+              <strong id="metaFaltaTotal">R$ 0,00</strong>
+            </div>
+            <div>
+              <span>Meta diária nos dias restantes (<span id="metaDiasRestantes">0</span> dias)</span><br />
+              <strong id="metaFaltaPorDia">R$ 0,00 / dia</strong>
+            </div>
+            <div>
+              <span>Total de Adicionais Hoje</span><br />
+              <strong id="metaAdicTotal">0 / 0</strong>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-bottom:16px;">
+            <div class="kpi-card">
+              <div class="kpi-label">Faturamento Geral</div>
+              <div class="kpi-value" id="kpiFatAtual">R$ 0,00</div>
+              <div class="progress-bar"><div id="barFat" class="progress-fill" style="width:0%"></div></div>
+              <div class="kpi-sub">
+                <span>Meta: <strong id="kpiFatMeta">R$ 0,00</strong></span>
+                <strong id="kpiFatPct">0%</strong>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-label">Ticket Médio (TM) Geral</div>
+              <div class="kpi-value" id="kpiTmAtual">R$ 0,00</div>
+              <div class="progress-bar"><div id="barTm" class="progress-fill" style="width:0%"></div></div>
+              <div class="kpi-sub">
+                <span>Meta TM: <strong id="kpiTmMeta">R$ 0,00</strong></span>
+                <strong id="kpiTmPct">0%</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-bottom:18px;">
+            <div class="kpi-card">
+              <div class="kpi-label">Adicionais — Turno Manhã</div>
+              <div class="kpi-value" id="kpiAdicManha">0</div>
+              <div class="progress-bar"><div id="barAdicManha" class="progress-fill" style="width:0%"></div></div>
+              <div class="kpi-sub">
+                <span>Meta Manhã: <strong id="kpiAdicManhaMeta">0</strong></span>
+                <strong id="kpiAdicManhaPct">0%</strong>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-label">Adicionais — Turno Noite</div>
+              <div class="kpi-value" id="kpiAdicNoite">0</div>
+              <div class="progress-bar"><div id="barAdicNoite" class="progress-fill" style="width:0%"></div></div>
+              <div class="kpi-sub">
+                <span>Meta Noite: <strong id="kpiAdicNoiteMeta">0</strong></span>
+                <strong id="kpiAdicNoitePct">0%</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="card gestor-only block">
+            <div class="card-header">
+              <h3 class="card-title">Atualizar Metas (Gestor)</h3>
+            </div>
+            <form id="formMetas" class="form-grid">
+              <div>
+                <label>Faturamento Atual (R$)</label>
+                <input id="inFatAtual" type="number" step="0.01" min="0" required />
+              </div>
+              <div>
+                <label>Meta Faturamento (R$)</label>
+                <input id="inFatMeta" type="number" step="0.01" min="0" required />
+              </div>
+              <div>
+                <label>TM Atual (R$)</label>
+                <input id="inTmAtual" type="number" step="0.01" min="0" required />
+              </div>
+              <div>
+                <label>Meta TM (R$)</label>
+                <input id="inTmMeta" type="number" step="0.01" min="0" required />
+              </div>
+              <div>
+                <label>Adicionais Manhã (Real)</label>
+                <input id="inAdicManha" type="number" step="1" min="0" required />
+              </div>
+              <div>
+                <label>Meta Adicionais Manhã</label>
+                <input id="inAdicManhaMeta" type="number" step="1" min="0" required />
+              </div>
+              <div>
+                <label>Adicionais Noite (Real)</label>
+                <input id="inAdicNoite" type="number" step="1" min="0" required />
+              </div>
+              <div>
+                <label>Meta Adicionais Noite</label>
+                <input id="inAdicNoiteMeta" type="number" step="1" min="0" required />
+              </div>
+              <div>
+                <button type="submit" class="btn btn-primary" style="width:100%;">💾 Salvar Metas</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- ============ ABA 2: ESCALA MENSAL ============ -->
+        <section id="tab-escala" class="tab-section">
+          <div id="escalaHojeCard" class="today-card" style="display:none;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <strong>📌 Hoje na Escala (<span id="escalaHojeData"></span>)</strong>
+              <span class="muted">Resumo automático do dia atual</span>
+            </div>
+            <div class="today-groups">
+              <div class="today-box">
+                <h4>☀️ Manhã</h4>
+                <div id="hojeManhaList" class="today-pills"></div>
+              </div>
+              <div class="today-box">
+                <h4>🌙 Noite</h4>
+                <div id="hojeNoiteList" class="today-pills"></div>
+              </div>
+              <div class="today-box">
+                <h4>🖤 Folga / Ausência</h4>
+                <div id="hojeFolgaList" class="today-pills"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <h3 class="card-title">Escala Mensal</h3>
+                <input id="escMes" type="month" style="width:auto; padding:7px 10px;" />
+                <button type="button" class="btn btn-soft btn-sm" onclick="irParaHojeEscala()">📌 Hoje</button>
+              </div>
+
+              <div class="gestor-only flex" style="gap:8px; flex-wrap:wrap;">
+                <label for="uploadEscala" class="btn btn-accent btn-sm" style="margin:0; text-transform:none; letter-spacing:0; color:#fff;">
+                  📤 Importar Planilha (.xlsx)
+                </label>
+                <input id="uploadEscala" type="file" accept=".xlsx,.xls,.csv" style="display:none;" />
+              </div>
+            </div>
+
+            <div class="escala-legend">
+              <span class="legend-item"><span class="legend-box" style="background:#000;"></span> Folga Semanal</span>
+              <span class="legend-item"><span class="legend-box" style="background:#d8ead3;"></span> FB (Folga Bônus)</span>
+              <span class="legend-item"><span class="legend-box" style="background:#f8d7da;"></span> FA (Falta)</span>
+              <span class="legend-item"><span class="legend-box" style="background:#d6e9ff;"></span> AT (Atestado)</span>
+              <span class="legend-item muted">• No Modo Gestor, clique em qualquer célula para alternar.</span>
+            </div>
+
+            <div id="matrixWrap" class="matrix-wrap">
+              <table id="escalaMatrixTable" class="matrix-table"></table>
+            </div>
+          </div>
+
+          <div class="grid-2 gestor-only block" style="display:grid;">
+            <div class="card gestor-only block">
+              <div class="card-header">
+                <h3 class="card-title">Lançar Falta / Atestado / Folga Bônus</h3>
+              </div>
+              <form id="formOcorrenciaEscala" class="form-grid">
+                <div>
+                  <label>Colaborador</label>
+                  <select id="escOcColab" required></select>
+                </div>
+                <div>
+                  <label>Dia</label>
+                  <select id="escOcDia" required></select>
+                </div>
+                <div>
+                  <label>Tipo</label>
+                  <select id="escOcTipo" required>
+                    <option value="FA">FA — Falta</option>
+                    <option value="AT">AT — Atestado</option>
+                    <option value="FB">FB — Folga Bônus</option>
+                    <option value="F">Folga Semanal</option>
+                    <option value="RESTAURAR">Restaurar Horário Padrão</option>
+                  </select>
+                </div>
+                <div>
+                  <label>Observação</label>
+                  <input id="escOcObs" type="text" placeholder="Ex: atestado 2 dias" />
+                </div>
+                <div>
+                  <button type="submit" class="btn btn-primary" style="width:100%;">Registrar na Escala</button>
+                </div>
+              </form>
+
+              <div id="listaOcorrenciasEscala" style="margin-top:14px;"></div>
+            </div>
+
+            <div class="card gestor-only block">
+              <div class="card-header">
+                <h3 class="card-title">Adicionar Colaborador neste Mês</h3>
+              </div>
+              <form id="formNovoColab" class="form-grid">
+                <div>
+                  <label>Nome</label>
+                  <input id="novoColabNome" type="text" placeholder="Ex: JOÃO SILVA" required />
+                </div>
+                <div>
+                  <label>Turno / Grupo</label>
+                  <select id="novoColabGrupo">
+                    <option value="FUNCIONÁRIOS MANHÃ">FUNCIONÁRIOS MANHÃ</option>
+                    <option value="FUNCIONÁRIOS NOITE">FUNCIONÁRIOS NOITE</option>
+                  </select>
+                </div>
+                <div>
+                  <label>Horário Padrão</label>
+                  <input id="novoColabHorario" type="text" value="6" placeholder="Ex: 5, 6, 7 ou 14" required />
+                </div>
+                <div>
+                  <button type="submit" class="btn btn-accent" style="width:100%;">+ Adicionar</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ ABA 3: CHECKLIST ============ -->
+        <section id="tab-checklist" class="tab-section">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">✅ Checklist Único das Líderes</h3>
+                <span class="muted">Sincronizado em tempo real entre Manhã, Passagem e Noite</span>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <input id="checklistDate" type="date" style="width:auto; padding:7px 10px;" />
+                <button type="button" class="btn btn-success btn-sm" onclick="copyChecklistWhatsApp()">📋 Copiar WhatsApp</button>
+                <button type="button" class="btn btn-soft btn-sm" onclick="resetDefaultChecklist()">↺ Lista Padrão</button>
+              </div>
+            </div>
+
+            <!-- Histórico 7 dias -->
+            <div id="checklistWeekStrip" class="week-strip"></div>
+
+            <!-- Barra de progresso do dia -->
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.86rem; font-weight:700;">
+              <span id="checklistProgressLabel">0 de 0 concluídos</span>
+              <span id="checklistProgressPct">0%</span>
+            </div>
+            <div class="progress-bar" style="margin-bottom:14px;">
+              <div id="checklistProgressBar" class="progress-fill" style="width:0%"></div>
+            </div>
+
+            <!-- Filtros com contadores -->
+            <div id="checklistFilters" class="filter-pills"></div>
+
+            <!-- Lista de tarefas -->
+            <div id="checklistList"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Adicionar Nova Tarefa ao Checklist</h3>
+            </div>
+            <form id="formNovoChecklist" class="form-grid">
+              <div style="grid-column: span 2;">
+                <label>Descrição da Tarefa</label>
+                <input id="novoCheckTexto" type="text" placeholder="Ex: Conferir validade do leite" required />
+              </div>
+              <div>
+                <label>Etapa</label>
+                <select id="novoCheckEtapa">
+                  <option value="Manhã">Manhã</option>
+                  <option value="Passagem">Passagem</option>
+                  <option value="Noite">Noite</option>
+                </select>
+              </div>
+              <div>
+                <button type="submit" class="btn btn-primary" style="width:100%;">+ Adicionar Tarefa</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- ============ ABA 4: OCORRÊNCIAS ============ -->
+        <section id="tab-ocorrencias" class="tab-section">
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Registrar Ocorrência / Passagem de Turno</h3>
+            </div>
+            <form id="formOcorrencia" class="form-grid">
+              <div>
+                <label>Turno</label>
+                <select id="ocTurno">
+                  <option value="Manhã">Manhã</option>
+                  <option value="Noite">Noite</option>
+                </select>
+              </div>
+              <div>
+                <label>Prioridade</label>
+                <select id="ocPrioridade">
+                  <option value="Baixa">Baixa</option>
+                  <option value="Média" selected>Média</option>
+                  <option value="Alta">Alta</option>
+                </select>
+              </div>
+              <div>
+                <label>Responsável</label>
+                <input id="ocResp" type="text" required />
+              </div>
+              <div style="grid-column: 1 / -1;">
+                <label>Descrição</label>
+                <textarea id="ocDesc" placeholder="Descreva a ocorrência, diferença de caixa ou recado..." required></textarea>
+              </div>
+              <div>
+                <button type="submit" class="btn btn-primary">Salvar Ocorrência</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Histórico de Ocorrências</h3>
+            </div>
+            <div id="listaOcorrencias"></div>
+          </div>
+        </section>
+
+        <!-- ============ ABA 5: PERDAS / DESPERDÍCIOS ============ -->
+        <section id="tab-perdas" class="tab-section">
+          <div class="summary-strip">
+            <div>
+              <span>Resumo de Perdas Registradas (Hoje)</span><br />
+              <strong id="perdasHojeResumo">Nenhuma perda hoje</strong>
+            </div>
+            <div>
+              <span>Total Geral no Histórico</span><br />
+              <strong id="perdasTotalResumo">0 registros</strong>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Registrar Perda / Desperdício</h3>
+            </div>
+            <form id="formPerda" class="form-grid">
+              <div>
+                <label>Produto</label>
+                <input id="perdaProd" type="text" placeholder="Ex: Pão de queijo, Leite" required />
+              </div>
+              <div>
+                <label>Quantidade</label>
+                <input id="perdaQtd" type="number" step="any" min="0.01" placeholder="Ex: 1.5" required />
+              </div>
+              <div>
+                <label>Unidade</label>
+                <select id="perdaUn">
+                  <option value="un">un</option>
+                  <option value="kg">kg</option>
+                  <option value="g">g</option>
+                  <option value="L">L</option>
+                  <option value="ml">ml</option>
+                  <option value="pct">pct</option>
+                  <option value="cx">cx</option>
+                </select>
+              </div>
+              <div>
+                <label>Turno</label>
+                <select id="perdaTurno">
+                  <option value="Manhã">Manhã</option>
+                  <option value="Noite">Noite</option>
+                </select>
+              </div>
+              <div>
+                <label>Responsável</label>
+                <input id="perdaResp" type="text" required />
+              </div>
+              <div>
+                <button type="submit" class="btn btn-primary" style="width:100%;">Registrar Perda</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Histórico de Perdas</h3>
+            </div>
+            <div id="listaPerdas"></div>
+          </div>
+        </section>
+
+        <!-- ============ ABA 6: POPS ============ -->
+        <section id="tab-pops" class="tab-section">
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">📚 Biblioteca de POPs</h3>
+              <input id="buscaPop" type="search" placeholder="🔍 Buscar procedimento..." style="max-width:280px;" />
+            </div>
+            <div id="listaPops"></div>
+          </div>
+
+          <div class="card gestor-only block">
+            <div class="card-header">
+              <h3 class="card-title">Adicionar Novo POP (Gestor)</h3>
+            </div>
+            <form id="formPop" class="form-grid">
+              <div>
+                <label>Título do POP</label>
+                <input id="popTitulo" type="text" placeholder="Ex: Higienização da Máquina de Espresso" required />
+              </div>
+              <div>
+                <label>Categoria</label>
+                <input id="popCategoria" type="text" placeholder="Ex: Barista, Cozinha, Caixa" required />
+              </div>
+              <div style="grid-column: 1 / -1;">
+                <label>Passo a Passo</label>
+                <textarea id="popConteudo" placeholder="1. Primeiro passo...&#10;2. Segundo passo..." required></textarea>
+              </div>
+              <div>
+                <button type="submit" class="btn btn-primary">Salvar POP</button>
+              </div>
+            </form>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ============ MODAL FIREBASE / BACKUP ============ -->
+  <div id="firebaseModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="card-header">
+        <h3 class="card-title">☁️ Firebase & Backup</h3>
+        <button type="button" class="btn btn-soft btn-sm" onclick="closeFirebaseModal()">✕</button>
+      </div>
+
+      <p class="muted" style="margin-top:0;">
+        Cole abaixo o objeto JSON do seu <strong>firebaseConfig</strong> (encontrado em Configurações do Projeto no Firebase Console) para conectar em tempo real.
+      </p>
+
+      <label for="firebaseConfigInput">firebaseConfig (JSON)</label>
+      <textarea id="firebaseConfigInput" rows="7" placeholder='{"apiKey":"...","authDomain":"...","projectId":"sistema-lopo-cafe",...}' style="font-family:monospace; font-size:0.8rem;"></textarea>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
+        <button type="button" class="btn btn-primary" onclick="saveFirebaseConfigFromModal()">💾 Salvar e Conectar</button>
+        <button type="button" class="btn btn-accent gestor-only flex" onclick="manualCloudBackup()">☁️ Backup Manual Agora</button>
+        <button type="button" class="btn btn-soft gestor-only flex" onclick="exportJsonBackup()">⬇️ Exportar .JSON</button>
+        <label for="importJsonInput" class="btn btn-soft gestor-only flex" style="margin:0; text-transform:none; letter-spacing:0;">⬆️ Importar .JSON</label>
+        <input id="importJsonInput" type="file" accept=".json" style="display:none;" />
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL OBSERVAÇÃO CHECKLIST ============ -->
+  <div id="noteModal" class="modal-backdrop">
+    <div class="modal-box" style="max-width:440px;">
+      <div class="card-header">
+        <h3 class="card-title">💬 Observação da Tarefa</h3>
+        <button type="button" class="btn btn-soft btn-sm" onclick="closeNoteModal()">✕</button>
+      </div>
+      <p id="noteModalTaskName" class="muted" style="margin-top:0;"></p>
+      <textarea id="noteModalInput" placeholder="Ex: Faltou etiqueta na vitrine, reposto às 14h..."></textarea>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+        <button type="button" class="btn btn-soft" onclick="closeNoteModal()">Cancelar</button>
+        <button type="button" class="btn btn-primary" onclick="saveTaskNote()">Salvar Observação</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script>
+    // ==========================================
+    // 0. CONFIGURAÇÃO FIREBASE E UTILITÁRIOS
+    // ==========================================
+    // Configuração oficial do projeto "sistema-lopo-cafe" embutida para conexão automática.
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDhZs48qi87J_wLihoyRb9F7Yu2337kiCE",
+      authDomain: "sistema-lopo-cafe.firebaseapp.com",
+      projectId: "sistema-lopo-cafe",
+      storageBucket: "sistema-lopo-cafe.firebasestorage.app",
+      messagingSenderId: "286876419201",
+      appId: "1:286876419201:web:4c60c36ef58736e0b23980",
+      measurementId: "G-9G1MG5V1Z0"
+    };
+
+    const EQUIPE_EMAILS = ['equipe@lopocafe.com'];
+    const USER_DISPLAY_NAMES = {
+      'vpossianotolentino@gmail.com': 'Vitório',
+      'sl875348@gmail.com': 'Maria Clara',
+      'geovana.mnz@icloud.com': 'Geovana',
+      'equipe@lopocafe.com': 'Equipe'
+    };
+
+    let firebaseApp = null;
+    let auth = null;
+    let db = null;
+    let unsubscribeSnapshot = null;
+    let isRemoteSyncing = false;
+    let autoSaveTimer = null;
+    let currentUser = null;
+    let isGestorMode = false;
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg) {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    function load(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function save(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (err) {
+        console.warn('Erro ao salvar no localStorage:', err);
+      }
+      scheduleCloudSave();
+    }
+
+    function getDisplayName(email) {
+      if (!email) return 'Gestor';
+      const lower = email.toLowerCase();
+      if (USER_DISPLAY_NAMES[lower]) return USER_DISPLAY_NAMES[lower];
+      const prefix = lower.split('@')[0];
+      return prefix.charAt(0).toUpperCase() + prefix.slice(1);
+    }
+
+    function formatBRL(val) {
+      return (Number(val) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function getTodayDateISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getCurrentYearMonth() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function setSyncStatus(state, text) {
+      const dot = document.getElementById('syncDot');
+      const label = document.getElementById('syncText');
+      if (dot) dot.className = `sync-dot ${state}`;
+      if (label) label.textContent = text;
+    }
+
+    // ==========================================
+    // 1. ESTADOS E DADOS INICIAIS
+    // ==========================================
+    const DEFAULT_METAS = {
+      fatAtual: 0,
+      fatMeta: 120000,
+      tmAtual: 0,
+      tmMeta: 38,
+      adicManha: 0,
+      adicManhaMeta: 25,
+      adicNoite: 0,
+      adicNoiteMeta: 25
+    };
+
+    const DEFAULT_CHECKLIST_ITEMS = [
+      { id: 1, texto: 'Etiquetas freezers', etapa: 'Manhã' },
+      { id: 2, texto: 'Etiquetas resfriados', etapa: 'Manhã' },
+      { id: 3, texto: 'Etiqueta da vitrine', etapa: 'Manhã' },
+      { id: 4, texto: 'Ver cadernos temperaturas manhã', etapa: 'Manhã' },
+      { id: 5, texto: 'Anotar temperatura no quadro da pista fria', etapa: 'Manhã' },
+      { id: 6, texto: 'Verificar validades de produtos', etapa: 'Passagem' },
+      { id: 7, texto: 'Fazer pedido do estoque para a loja', etapa: 'Passagem' },
+      { id: 8, texto: 'Ver cadernos de temperatura noite', etapa: 'Noite' },
+      { id: 9, texto: 'Anotar desperdícios', etapa: 'Noite' },
+      { id: 10, texto: 'Conferir fechamento do caixa dinheiro e POS e colocar em ocorrências o que falta e por quê', etapa: 'Noite' }
+    ];
+
+    const DEFAULT_POPS = [
+      {
+        id: 1,
+        titulo: 'Abertura da Cafeteria e Máquina de Espresso',
+        categoria: 'Barista',
+        conteudo: '1. Ligar a máquina de espresso e verificar pressão da caldeira.\n2. Conferir moagem e realizar extração teste.\n3. Abastecer vitrine respeitando PVPS e etiquetar validades.\n4. Registrar temperaturas iniciais nos cadernos.'
+      },
+      {
+        id: 2,
+        titulo: 'Fechamento e Retrolavagem',
+        categoria: 'Fechamento',
+        conteudo: '1. Realizar retrolavagem dos grupos com detergente apropriado.\n2. Higienizar vaporizadores e bandeja.\n3. Conferir fechamento de caixa (dinheiro e POS) e anotar eventuais diferenças em Ocorrências.'
+      }
+    ];
+
+    const ESCALAS_POR_MES_KEY = 'lopo_escalas_por_mes';
+
+    let metas = { ...DEFAULT_METAS, ...load('lopo_metas', {}) };
+    let escalaOcorrencias = load('lopo_escala_oc', []);
+    let ocorrencias = load('lopo_ocorrencias', []);
+    let desperdicios = load('lopo_desperdicios', []);
+    let pops = load('lopo_pops', DEFAULT_POPS);
+    let checklistItems = load('lopo_checklist_items', DEFAULT_CHECKLIST_ITEMS);
+    let checklistLogs = load('lopo_checklist_logs', {});
+    let checklistFilter = 'Todos';
+
+    // ==========================================
+    // 2. ESCALA MENSAL (SEPARADA POR MÊS)
+    // ==========================================
+    const escMesInput = document.getElementById('escMes');
+    if (escMesInput && !escMesInput.value) {
+      escMesInput.value = getCurrentYearMonth();
+    }
+
+    function getEscMesAtual() {
+      return (escMesInput && escMesInput.value) ? escMesInput.value : getCurrentYearMonth();
+    }
+
+    function isGroupHeaderName(nome) {
+      const n = String(nome || '').trim().toUpperCase();
+      return !n || n.includes('FUNCIONARIO') || n.includes('FUNCIONÁRIO') || n === 'COLABORADOR' || n === 'NOME' || n === 'EQUIPE';
+    }
+
+    function sanitizeEscalaData(lista) {
+      if (!Array.isArray(lista)) return [];
+      const limpa = [];
+      let grupoAtual = 'FUNCIONÁRIOS MANHÃ';
+      lista.forEach((item, idx) => {
+        if (!item || !item.nome) return;
+        const nomeStr = String(item.nome).trim();
+        if (isGroupHeaderName(nomeStr)) {
+          if (nomeStr.toUpperCase().includes('NOITE')) grupoAtual = 'FUNCIONÁRIOS NOITE';
+          else if (nomeStr.toUpperCase().includes('MANH')) grupoAtual = 'FUNCIONÁRIOS MANHÃ';
+          return;
         }
-        if (data.escalasPorMes && typeof data.escalasPorMes === 'object') {
-          const novoMapa = {};
-          Object.entries(data.escalasPorMes).forEach(([ym, lista]) => {
-            if (Array.isArray(lista)) {
-              novoMapa[ym] = sanitizeEscalaData(lista);
-            }
-          });
-          escalasPorMes = novoMapa;
-          localStorage.setItem(ESCALAS_POR_MES_KEY, JSON.stringify(escalasPorMes));
-        } else if (Array.isArray(data.escala)) {
-          // Compatibilidade com backups antigos (salva no mês atual sem perder dados)
-          const ymAtual = getCurrentYearMonth();
-          escalasPorMes[ymAtual] = sanitizeEscalaData(data.escala);
-          localStorage.setItem(ESCALAS_POR_MES_KEY, JSON.stringify(escalasPorMes));
+        limpa.push({
+          id: item.id || (Date.now() + idx),
+          grupo: item.grupo || grupoAtual,
+          fb: item.fb ?? '0',
+          nome: nomeStr,
+          horarioPadrao: String(item.horarioPadrao || '6'),
+          dias: item.dias && typeof item.dias === 'object' ? item.dias : {}
+        });
+      });
+      return limpa;
+    }
+
+    function loadEscalasPorMes() {
+      const salvo = load(ESCALAS_POR_MES_KEY, null);
+      if (salvo && typeof salvo === 'object' && !Array.isArray(salvo)) {
+        const mapa = {};
+        Object.entries(salvo).forEach(([ym, lista]) => {
+          if (Array.isArray(lista)) mapa[ym] = sanitizeEscalaData(lista);
+        });
+        return mapa;
+      }
+      const antiga = load('lopo_escala', null);
+      const ymInicial = getCurrentYearMonth();
+      if (Array.isArray(antiga) && antiga.length) {
+        const migrado = { [ymInicial]: sanitizeEscalaData(antiga) };
+        localStorage.setItem(ESCALAS_POR_MES_KEY, JSON.stringify(migrado));
+        return migrado;
+      }
+      return {
+        [ymInicial]: [
+          { id: 1, grupo: 'FUNCIONÁRIOS MANHÃ', fb: '0', nome: 'LIDER MARIA CLARA OLIVEIRA', horarioPadrao: '5', dias: {} },
+          { id: 2, grupo: 'FUNCIONÁRIOS NOITE', fb: '0', nome: 'LIDER GEOVANA COSTA', horarioPadrao: '14', dias: {} }
+        ]
+      };
+    }
+
+    let escalasPorMes = loadEscalasPorMes();
+
+    function getEscalaDoMes(ym) {
+      const chave = ym || getEscMesAtual();
+      return Array.isArray(escalasPorMes[chave]) ? escalasPorMes[chave] : [];
+    }
+
+    function saveEscalaDoMes(ym, lista) {
+      const chave = ym || getEscMesAtual();
+      escalasPorMes[chave] = lista;
+      save(ESCALAS_POR_MES_KEY, escalasPorMes);
+    }
+
+    function getDaysInMonth(ym) {
+      const [y, m] = ym.split('-').map(Number);
+      return new Date(y, m, 0).getDate();
+    }
+
+    function getDowInitial(ym, day) {
+      const [y, m] = ym.split('-').map(Number);
+      const dow = new Date(y, m - 1, day).getDay();
+      return ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'][dow];
+    }
+
+    function getDiaValor(colab, day) {
+      const dias = colab.dias || {};
+      const hasExplicit = Object.prototype.hasOwnProperty.call(dias, day) || Object.prototype.hasOwnProperty.call(dias, String(day));
+      const raw = hasExplicit ? (dias[day] ?? dias[String(day)]) : undefined;
+      if (raw === '' || raw === null) return 'F';
+      if (raw === undefined) {
+        // Se já existem dias preenchidos nessa linha e este dia está vazio, trata como Folga Semanal
+        if (Object.keys(dias).length > 0) return 'F';
+        return String(colab.horarioPadrao || '6');
+      }
+      const str = String(raw).trim();
+      return str === '' ? 'F' : str;
+    }
+
+    // ==========================================
+    // 3. INICIALIZAÇÃO FIREBASE + AUTH + SYNC
+    // ==========================================
+    function getStoredFirebaseConfig() {
+      const savedCfg = load('lopo_firebase_config', null);
+      if (savedCfg && savedCfg.apiKey && savedCfg.projectId) return savedCfg;
+      if (DEFAULT_FIREBASE_CONFIG.apiKey && DEFAULT_FIREBASE_CONFIG.projectId) return DEFAULT_FIREBASE_CONFIG;
+      return null;
+    }
+
+    function initFirebase() {
+      const cfg = getStoredFirebaseConfig();
+      const statusEl = document.getElementById('loginFbStatus');
+      if (!cfg) {
+        if (statusEl) statusEl.textContent = 'Firebase não configurado';
+        setSyncStatus('error', 'Configure o Firebase');
+        return false;
+      }
+
+      try {
+        if (!firebase.apps.length) {
+          firebaseApp = firebase.initializeApp(cfg);
+        } else {
+          firebaseApp = firebase.app();
         }
-        if (Array.isArray(data.escalaOcorrencias)) {
-          escalaOcorrencias = data.escalaOcorrencias;
-          localStorage.setItem('lopo_escala_oc', JSON.stringify(escalaOcorrencias));
+        auth = firebase.auth();
+        db = firebase.firestore();
+        if (statusEl) statusEl.textContent = `Conectado: ${cfg.projectId}`;
+
+        auth.onAuthStateChanged(user => {
+          currentUser = user;
+          if (user) {
+            onUserAuthenticated(user);
+          } else {
+            onUserSignedOut();
+          }
+        });
+        return true;
+      } catch (err) {
+        console.error('Erro Firebase:', err);
+        if (statusEl) statusEl.textContent = 'Erro na config Firebase';
+        setSyncStatus('error', 'Erro na config Firebase');
+        return false;
+      }
+    }
+
+    function onUserAuthenticated(user) {
+      const email = (user.email || '').toLowerCase();
+      isGestorMode = !EQUIPE_EMAILS.includes(email);
+      const displayName = getDisplayName(email);
+
+      document.body.classList.toggle('is-gestor', isGestorMode);
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('appShell').style.display = 'block';
+      document.getElementById('loggedUserEmail').textContent = email;
+
+      const pill = document.getElementById('rolePill');
+      if (isGestorMode) {
+        pill.className = 'role-pill';
+        pill.textContent = `🔐 Gestor (${displayName})`;
+      } else {
+        pill.className = 'role-pill equipe';
+        pill.textContent = '👁️ Modo Equipe';
+      }
+
+      // Preenche responsável automaticamente
+      const ocResp = document.getElementById('ocResp');
+      const perdaResp = document.getElementById('perdaResp');
+      if (ocResp && !ocResp.value) ocResp.value = displayName;
+      if (perdaResp && !perdaResp.value) perdaResp.value = displayName;
+
+      // Se modo equipe estiver em aba restrita, volta para Metas
+      const activeNav = document.querySelector('.nav-btn.active');
+      if (!isGestorMode && activeNav && activeNav.classList.contains('gestor-only')) {
+        switchTab('metas');
+      }
+
+      renderAll();
+      startRealtimeSync();
+    }
+
+    function onUserSignedOut() {
+      if (unsubscribeSnapshot) {
+        unsubscribeSnapshot();
+        unsubscribeSnapshot = null;
+      }
+      isGestorMode = false;
+      document.body.classList.remove('is-gestor');
+      document.getElementById('appShell').style.display = 'none';
+      document.getElementById('loginScreen').style.display = 'flex';
+    }
+
+    function startRealtimeSync() {
+      if (!db || !currentUser) return;
+      if (unsubscribeSnapshot) unsubscribeSnapshot();
+      setSyncStatus('saving', 'Sincronizando...');
+
+      unsubscribeSnapshot = db.collection('portal_gestor').doc('dados_atuais').onSnapshot(
+        doc => {
+          if (doc.exists) {
+            isRemoteSyncing = true;
+            applyRemoteData(doc.data());
+            isRemoteSyncing = false;
+            renderAll();
+          }
+          setSyncStatus('online', 'Sincronizado em tempo real');
+        },
+        err => {
+          console.warn('Erro onSnapshot:', err);
+          setSyncStatus('error', 'Sem permissão ou offline');
         }
-<!-- ... existing code ... -->
+      );
+    }
+
+    function applyRemoteData(data) {
+      if (!data || typeof data !== 'object') return;
+      if (data.metas) {
+        metas = { ...DEFAULT_METAS, ...data.metas };
+        localStorage.setItem('lopo_metas', JSON.stringify(metas));
+      }
+      if (data.escalasPorMes && typeof data.escalasPorMes === 'object') {
+        const novoMapa = {};
+        Object.entries(data.escalasPorMes).forEach(([ym, lista]) => {
+          if (Array.isArray(lista)) novoMapa[ym] = sanitizeEscalaData(lista);
+        });
+        escalasPorMes = novoMapa;
+        localStorage.setItem(ESCALAS_POR_MES_KEY, JSON.stringify(escalasPorMes));
+      } else if (Array.isArray(data.escala)) {
+        const ymAtual = getCurrentYearMonth();
+        escalasPorMes[ymAtual] = sanitizeEscalaData(data.escala);
+        localStorage.setItem(ESCALAS_POR_MES_KEY, JSON.stringify(escalasPorMes));
+      }
+      if (Array.isArray(data.escalaOcorrencias)) {
+        escalaOcorrencias = data.escalaOcorrencias;
+        localStorage.setItem('lopo_escala_oc', JSON.stringify(escalaOcorrencias));
+      }
+      if (Array.isArray(data.ocorrencias)) {
+        ocorrencias = data.ocorrencias;
+        localStorage.setItem('lopo_ocorrencias', JSON.stringify(ocorrencias));
+      }
+      if (Array.isArray(data.desperdicios)) {
+        desperdicios = data.desperdicios;
+        localStorage.setItem('lopo_desperdicios', JSON.stringify(desperdicios));
+      }
+      if (Array.isArray(data.pops)) {
+        pops = data.pops;
+        localStorage.setItem('lopo_pops', JSON.stringify(pops));
+      }
+      if (Array.isArray(data.checklistItems) && data.checklistItems.length) {
+        checklistItems = data.checklistItems;
+        localStorage.setItem('lopo_checklist_items', JSON.stringify(checklistItems));
+      }
+      if (data.checklistLogs && typeof data.checklistLogs === 'object') {
+        checklistLogs = data.checklistLogs;
+        localStorage.setItem('lopo_checklist_logs', JSON.stringify(checklistLogs));
+      }
+    }
+
     function collectAllData() {
       return {
         metas,
@@ -36,83 +2238,191 @@
         updatedAt: new Date().toISOString()
       };
     }
-<!-- ... existing code ... -->
-      const equipeHoje = [];
-      const escalaHoje = getEscalaDoMes(todayYm);
-      escalaHoje.forEach(c => {
-        const val = getDiaValor(c, todayDay).toUpperCase();
-        if (val && !['F', 'FB', 'FA', 'AT'].includes(val)) {
-          equipeHoje.push(`${c.nome} (${val}h)`);
+
+    function scheduleCloudSave() {
+      if (isRemoteSyncing || !db || !currentUser || !isGestorMode) return;
+      setSyncStatus('saving', 'Salvando na nuvem...');
+      clearTimeout(autoSaveTimer);
+      autoSaveTimer = setTimeout(async () => {
+        try {
+          await db.collection('portal_gestor').doc('dados_atuais').set(collectAllData(), { merge: true });
+          setSyncStatus('online', 'Sincronizado em tempo real');
+        } catch (err) {
+          console.warn('Erro ao salvar no Firestore:', err);
+          setSyncStatus('error', 'Erro ao salvar na nuvem');
         }
-      });
-
-      const texto = [
-<!-- ... existing code ... -->
-    // ==========================================
-    // 2. ESCALA MENSAL (MATRIZ ESTILO EXCEL)
-    // ==========================================
-    const ESCALAS_POR_MES_KEY = 'lopo_escalas_por_mes';
-    const escMesInput = document.getElementById('escMes');
-
-    function getCurrentYearMonth() {
-      const nowYm = new Date();
-      return `${nowYm.getFullYear()}-${String(nowYm.getMonth() + 1).padStart(2, '0')}`;
+      }, 650);
     }
 
-    function getEscMesAtual() {
-      return (escMesInput && escMesInput.value) ? escMesInput.value : getCurrentYearMonth();
-    }
+    // Login Form
+    document.getElementById('togglePasswordBtn').addEventListener('click', () => {
+      const inp = document.getElementById('loginPassword');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    });
 
-    if (escMesInput && !escMesInput.value) {
-      escMesInput.value = getCurrentYearMonth();
-    }
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById('loginError');
+      errBox.style.display = 'none';
 
-    function isGroupHeaderName(nome) {
-<!-- ... existing code ... -->
-      return limpa;
-    }
-
-    function loadEscalasPorMes() {
-      const salvo = load(ESCALAS_POR_MES_KEY, null);
-      if (salvo && typeof salvo === 'object' && !Array.isArray(salvo)) {
-        const mapa = {};
-        Object.entries(salvo).forEach(([ym, lista]) => {
-          if (Array.isArray(lista)) mapa[ym] = sanitizeEscalaData(lista);
-        });
-        return mapa;
+      if (!auth) {
+        errBox.textContent = 'Configure o Firebase primeiro clicando em "Configurar Firebase" abaixo.';
+        errBox.style.display = 'block';
+        return;
       }
-      // Migração automática da escala antiga (lopo_escala) para o mês atual
-      const antiga = load('lopo_escala', null);
-      const ymInicial = getCurrentYearMonth();
-      if (Array.isArray(antiga) && antiga.length) {
-        const migrado = { [ymInicial]: sanitizeEscalaData(antiga) };
-        localStorage.setItem(ESCALAS_POR_MES_KEY, JSON.stringify(migrado));
-        return migrado;
+
+      const rawUser = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const emailFinal = rawUser.includes('@') ? rawUser : `${rawUser}@lopocafe.com`;
+
+      const btn = document.getElementById('loginSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Entrando...';
+
+      try {
+        await auth.signInWithEmailAndPassword(emailFinal, password);
+        document.getElementById('loginPassword').value = '';
+      } catch (err) {
+        let msg = `Não foi possível entrar com "${emailFinal}". Confira e-mail e senha.`;
+        if (!rawUser.includes('@') && rawUser.toLowerCase() !== 'equipe') {
+          msg += ' Se o seu acesso usa @gmail.com ou @icloud.com, digite o e-mail completo.';
+        }
+        errBox.textContent = msg;
+        errBox.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Entrar no Portal';
       }
-      return {
-        [ymInicial]: [
-          { id: 1, grupo: 'FUNCIONÁRIOS MANHÃ', fb: '0', nome: 'Maria Clara', horarioPadrao: '5', dias: {} },
-          { id: 2, grupo: 'FUNCIONÁRIOS NOITE', fb: '0', nome: 'Geovana', horarioPadrao: '14', dias: {} }
-        ]
+    });
+
+    window.logoutUser = async () => {
+      if (auth) await auth.signOut();
+      showToast('Você saiu do portal.');
+    };
+
+    // ==========================================
+    // 4. NAVEGAÇÃO
+    // ==========================================
+    const TAB_TITLES = {
+      metas: 'Metas da Loja',
+      escala: 'Escala Mensal',
+      checklist: 'Checklist das Líderes',
+      ocorrencias: 'Ocorrências e Passagem de Turno',
+      perdas: 'Controle de Perdas e Desperdícios',
+      pops: 'Biblioteca de POPs'
+    };
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+      document.querySelectorAll('.tab-section').forEach(s => s.classList.toggle('active', s.id === `tab-${tabId}`));
+      document.getElementById('pageTitle').textContent = TAB_TITLES[tabId] || 'Portal do Gestor';
+      closeSidebar();
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    function closeSidebar() {
+      document.getElementById('sidebar').classList.remove('open');
+      document.getElementById('sidebarOverlay').classList.remove('open');
+    }
+
+    document.getElementById('menuToggle').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.toggle('open');
+      document.getElementById('sidebarOverlay').classList.toggle('open');
+    });
+    document.getElementById('sidebarOverlay').addEventListener('click', closeSidebar);
+
+    // ==========================================
+    // 5. RENDERIZAÇÃO: METAS
+    // ==========================================
+    function renderMetas() {
+      const fatAtual = Number(metas.fatAtual) || 0;
+      const fatMeta = Number(metas.fatMeta) || 0;
+      const tmAtual = Number(metas.tmAtual) || 0;
+      const tmMeta = Number(metas.tmMeta) || 0;
+      const adicManha = Number(metas.adicManha) || 0;
+      const adicManhaMeta = Number(metas.adicManhaMeta) || 0;
+      const adicNoite = Number(metas.adicNoite) || 0;
+      const adicNoiteMeta = Number(metas.adicNoiteMeta) || 0;
+
+      const fatPct = fatMeta > 0 ? Math.round((fatAtual / fatMeta) * 100) : 0;
+      const tmPct = tmMeta > 0 ? Math.round((tmAtual / tmMeta) * 100) : 0;
+      const amPct = adicManhaMeta > 0 ? Math.round((adicManha / adicManhaMeta) * 100) : 0;
+      const anPct = adicNoiteMeta > 0 ? Math.round((adicNoite / adicNoiteMeta) * 100) : 0;
+
+      const faltaFat = Math.max(0, fatMeta - fatAtual);
+      const now = new Date();
+      const totalDiasMes = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+      const diasRestantes = Math.max(1, totalDiasMes - now.getDate() + 1);
+      const faltaPorDia = faltaFat / diasRestantes;
+
+      document.getElementById('metaFaltaTotal').textContent = faltaFat > 0 ? formatBRL(faltaFat) : 'Meta Batida! 🎉';
+      document.getElementById('metaDiasRestantes').textContent = diasRestantes;
+      document.getElementById('metaFaltaPorDia').textContent = `${formatBRL(faltaPorDia)} / dia`;
+      document.getElementById('metaAdicTotal').textContent = `${adicManha + adicNoite} / ${adicManhaMeta + adicNoiteMeta}`;
+
+      document.getElementById('kpiFatAtual').textContent = formatBRL(fatAtual);
+      document.getElementById('kpiFatMeta').textContent = formatBRL(fatMeta);
+      document.getElementById('kpiFatPct').textContent = `${fatPct}%`;
+      const barFat = document.getElementById('barFat');
+      barFat.style.width = `${Math.min(100, fatPct)}%`;
+      barFat.classList.toggle('done', fatPct >= 100);
+
+      document.getElementById('kpiTmAtual').textContent = formatBRL(tmAtual);
+      document.getElementById('kpiTmMeta').textContent = formatBRL(tmMeta);
+      document.getElementById('kpiTmPct').textContent = `${tmPct}%`;
+      const barTm = document.getElementById('barTm');
+      barTm.style.width = `${Math.min(100, tmPct)}%`;
+      barTm.classList.toggle('done', tmPct >= 100);
+
+      document.getElementById('kpiAdicManha').textContent = adicManha;
+      document.getElementById('kpiAdicManhaMeta').textContent = adicManhaMeta;
+      document.getElementById('kpiAdicManhaPct').textContent = `${amPct}%`;
+      const barAM = document.getElementById('barAdicManha');
+      barAM.style.width = `${Math.min(100, amPct)}%`;
+      barAM.classList.toggle('done', amPct >= 100);
+
+      document.getElementById('kpiAdicNoite').textContent = adicNoite;
+      document.getElementById('kpiAdicNoiteMeta').textContent = adicNoiteMeta;
+      document.getElementById('kpiAdicNoitePct').textContent = `${anPct}%`;
+      const barAN = document.getElementById('barAdicNoite');
+      barAN.style.width = `${Math.min(100, anPct)}%`;
+      barAN.classList.toggle('done', anPct >= 100);
+
+      // Preenche inputs do formulário
+      document.getElementById('inFatAtual').value = fatAtual;
+      document.getElementById('inFatMeta').value = fatMeta;
+      document.getElementById('inTmAtual').value = tmAtual;
+      document.getElementById('inTmMeta').value = tmMeta;
+      document.getElementById('inAdicManha').value = adicManha;
+      document.getElementById('inAdicManhaMeta').value = adicManhaMeta;
+      document.getElementById('inAdicNoite').value = adicNoite;
+      document.getElementById('inAdicNoiteMeta').value = adicNoiteMeta;
+    }
+
+    document.getElementById('formMetas').addEventListener('submit', e => {
+      e.preventDefault();
+      if (!isGestorMode) return;
+      metas = {
+        fatAtual: Number(document.getElementById('inFatAtual').value) || 0,
+        fatMeta: Number(document.getElementById('inFatMeta').value) || 0,
+        tmAtual: Number(document.getElementById('inTmAtual').value) || 0,
+        tmMeta: Number(document.getElementById('inTmMeta').value) || 0,
+        adicManha: Number(document.getElementById('inAdicManha').value) || 0,
+        adicManhaMeta: Number(document.getElementById('inAdicManhaMeta').value) || 0,
+        adicNoite: Number(document.getElementById('inAdicNoite').value) || 0,
+        adicNoiteMeta: Number(document.getElementById('inAdicNoiteMeta').value) || 0
       };
-    }
+      save('lopo_metas', metas);
+      renderMetas();
+      showToast('Metas atualizadas!');
+    });
 
-    let escalasPorMes = loadEscalasPorMes();
-    let escalaOcorrencias = load('lopo_escala_oc', []);
-
-    function getEscalaDoMes(ym) {
-      const chave = ym || getEscMesAtual();
-      return Array.isArray(escalasPorMes[chave]) ? escalasPorMes[chave] : [];
-    }
-
-    function saveEscalaDoMes(ym, lista) {
-      const chave = ym || getEscMesAtual();
-      escalasPorMes[chave] = lista;
-      save(ESCALAS_POR_MES_KEY, escalasPorMes);
-    }
-
-    // Retorna o valor padronizado de um dia na escala (garante exibição correta das Folgas Semanais)
-<!-- ... existing code ... -->
+    // ==========================================
+    // 6. RENDERIZAÇÃO: ESCALA MENSAL
+    // ==========================================
     function renderEscala() {
       const table = document.getElementById('escalaMatrixTable');
       if (!table) return;
@@ -128,7 +2438,6 @@
       const mesesNomes = ['JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
       const tituloMes = `${mesesNomes[(Number(mesStr) || 1) - 1]} ${anoStr}`;
 
-      // Cabeçalho de dias
       let dayNumHeaders = '';
       let dowHeaders = '';
       for (let d = 1; d <= totalDias; d++) {
@@ -137,10 +2446,9 @@
         dowHeaders += `<th class="${cls}" data-day="${d}">${getDowInitial(ym, d)}</th>`;
       }
 
-      // Agrupa por turno
       const grupos = {};
       escalaMes.forEach(c => {
-        const g = c.grupo || 'Equipe';
+        const g = c.grupo || 'EQUIPE';
         if (!grupos[g]) grupos[g] = [];
         grupos[g].push(c);
       });
@@ -172,8 +2480,54 @@
       }
 
       Object.entries(grupos).forEach(([grupoNome, lista]) => {
-<!-- ... existing code ... -->
-      // Atualiza resumo de Hoje na Escala
+        rowsHtml += `<tr class="group-row"><td colspan="${totalDias + 2}">${escapeHtml(grupoNome)}</td></tr>`;
+        lista.forEach(c => {
+          let fbCount = 0;
+          let cellsHtml = '';
+          for (let d = 1; d <= totalDias; d++) {
+            const raw = getDiaValor(c, d);
+            const up = raw.toUpperCase();
+            if (up === 'FB') fbCount++;
+            let cellClass = 'day-cell';
+            let label = raw;
+            if (up === 'F' || up === 'FOLGA') { cellClass += ' cell-folga'; label = ''; }
+            else if (up === 'FB') { cellClass += ' cell-fb'; }
+            else if (up === 'FA') { cellClass += ' cell-fa'; }
+            else if (up === 'AT') { cellClass += ' cell-at'; }
+            if (d === todayDay) cellClass += ' today-cell';
+
+            cellsHtml += `<td class="${cellClass}" data-day="${d}" onclick="toggleDiaEscala(${c.id}, ${d})">${escapeHtml(label)}</td>`;
+          }
+          const fbDisplay = fbCount > 0 ? fbCount : (c.fb || '0');
+          const delBtn = isGestorMode ? `<button type="button" class="btn-del-colab" title="Remover" onclick="removeColaborador(${c.id})">×</button>` : '';
+          rowsHtml += `
+            <tr class="colab-row">
+              <td class="sticky-fb">${escapeHtml(fbDisplay)}</td>
+              <td class="sticky-name"><div class="name-cell-inner"><span>${escapeHtml(c.nome)}</span>${delBtn}</div></td>
+              ${cellsHtml}
+            </tr>
+          `;
+        });
+      });
+
+      rowsHtml += '</tbody>';
+      table.innerHTML = rowsHtml;
+
+      // Crosshair (régua interativa)
+      table.querySelectorAll('td.day-cell').forEach(cell => {
+        cell.addEventListener('mouseenter', () => {
+          const day = cell.dataset.day;
+          cell.parentElement.classList.add('crosshair-row');
+          table.querySelectorAll(`[data-day="${day}"]`).forEach(el => el.classList.add('crosshair-col'));
+        });
+        cell.addEventListener('mouseleave', () => {
+          const day = cell.dataset.day;
+          cell.parentElement.classList.remove('crosshair-row');
+          table.querySelectorAll(`[data-day="${day}"]`).forEach(el => el.classList.remove('crosshair-col'));
+        });
+      });
+
+      // Resumo Hoje na Escala
       const hojeCard = document.getElementById('escalaHojeCard');
       if (hojeCard) {
         if (todayDay > 0 && escalaMes.length) {
@@ -205,7 +2559,7 @@
         }
       }
 
-      // Popula selects do formulário de Ocorrência na Escala
+      // Selects do formulário de ocorrência na escala
       const selColab = document.getElementById('escOcColab');
       const selDia = document.getElementById('escOcDia');
       if (selColab) {
@@ -214,7 +2568,23 @@
           : '<option value="">Nenhum colaborador neste mês</option>';
       }
       if (selDia) {
-<!-- ... existing code ... -->
+        let opts = '';
+        for (let d = 1; d <= totalDias; d++) {
+          opts += `<option value="${d}" ${d === todayDay ? 'selected' : ''}>Dia ${d}</option>`;
+        }
+        selDia.innerHTML = opts;
+      }
+
+      renderOcorrenciasEscala();
+    }
+
+    window.irParaHojeEscala = () => {
+      if (escMesInput) escMesInput.value = getCurrentYearMonth();
+      renderEscala();
+      const todayEl = document.querySelector('#escalaMatrixTable .today-col');
+      if (todayEl) todayEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    };
+
     window.toggleDiaEscala = (colabId, day) => {
       if (!isGestorMode) return;
       const ym = getEscMesAtual();
@@ -241,7 +2611,25 @@
     };
 
     function renderOcorrenciasEscala() {
-<!-- ... existing code ... -->
+      const box = document.getElementById('listaOcorrenciasEscala');
+      if (!box) return;
+      const ym = getEscMesAtual();
+      const filtradas = escalaOcorrencias.filter(o => !o.mes || o.mes === ym);
+      if (!filtradas.length) {
+        box.innerHTML = '<p class="muted" style="margin:0;">Nenhum lançamento registrado neste mês.</p>';
+        return;
+      }
+      box.innerHTML = filtradas.map(o => `
+        <div class="item-row" style="padding:9px 12px;">
+          <div>
+            <strong>${escapeHtml(o.nome)}</strong> — Dia ${o.dia} <span class="badge badge-info">${escapeHtml(o.tipo)}</span>
+            ${o.obs ? `<div class="muted" style="margin-top:3px;">${escapeHtml(o.obs)}</div>` : ''}
+          </div>
+          <button type="button" class="btn btn-danger btn-sm" onclick="desfazerOcorrenciaEscala(${o.id})">Desfazer</button>
+        </div>
+      `).join('');
+    }
+
     window.desfazerOcorrenciaEscala = (ocId) => {
       if (!isGestorMode) return;
       const item = escalaOcorrencias.find(o => o.id === ocId);
@@ -260,12 +2648,11 @@
       showToast('Lançamento desfeito.');
     };
 
-    if (escMesInput) {
-      escMesInput.addEventListener('change', renderEscala);
-    }
+    if (escMesInput) escMesInput.addEventListener('change', renderEscala);
 
     document.getElementById('formOcorrenciaEscala').addEventListener('submit', e => {
       e.preventDefault();
+      if (!isGestorMode) return;
       const ym = getEscMesAtual();
       const escalaMes = getEscalaDoMes(ym);
       const colabId = Number(document.getElementById('escOcColab').value);
@@ -279,15 +2666,7 @@
       saveEscalaDoMes(ym, escalaMes);
 
       if (tipo !== 'RESTAURAR') {
-        escalaOcorrencias.unshift({
-          id: Date.now(),
-          mes: ym,
-          colabId,
-          nome: c.nome,
-          dia,
-          tipo,
-          obs
-        });
+        escalaOcorrencias.unshift({ id: Date.now(), mes: ym, colabId, nome: c.nome, dia, tipo, obs });
         save('lopo_escala_oc', escalaOcorrencias);
       }
       document.getElementById('escOcObs').value = '';
@@ -304,23 +2683,140 @@
       const grupo = document.getElementById('novoColabGrupo').value;
       const horarioPadrao = document.getElementById('novoColabHorario').value.trim() || '6';
       if (!nome) return;
-      escalaMes.push({
-        id: Date.now(),
-        grupo,
-        fb: '0',
-        nome,
-        horarioPadrao,
-        dias: {}
-      });
+      escalaMes.push({ id: Date.now(), grupo, fb: '0', nome, horarioPadrao, dias: {} });
       saveEscalaDoMes(ym, escalaMes);
       e.target.reset();
       document.getElementById('novoColabHorario').value = grupo.includes('NOITE') ? '14' : '6';
       renderEscala();
-      showToast(`${nome} adicionado à escala de ${ym}!`);
+      showToast(`${nome} adicionado à escala!`);
     });
 
+    // Importador ExcelJS (lê células pretas) + fallback SheetJS
+    function isDarkFill(fill) {
+      if (!fill || fill.type !== 'pattern' || fill.pattern === 'none') return false;
+      const fg = fill.fgColor || {};
+      if (fg.argb) {
+        const hex = fg.argb.length === 8 ? fg.argb.slice(2) : fg.argb;
+        if (hex.length === 6) {
+          const r = parseInt(hex.slice(0, 2), 16);
+          const g = parseInt(hex.slice(2, 4), 16);
+          const b = parseInt(hex.slice(4, 6), 16);
+          const lum = (0.299 * r + 0.587 * g + 0.114 * b);
+          return lum < 75;
+        }
+      }
+      if (fg.theme === 1 && (!fg.tint || fg.tint < 0.25)) return true;
+      return false;
+    }
+
     document.getElementById('uploadEscala').addEventListener('change', async (e) => {
-<!-- ... existing code ... -->
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const novaEscala = [];
+        const ext = file.name.split('.').pop().toLowerCase();
+
+        if (ext === 'xlsx' && window.ExcelJS) {
+          const wb = new ExcelJS.Workbook();
+          await wb.xlsx.load(await file.arrayBuffer());
+          const ws = wb.worksheets[0];
+
+          let dayColMap = {};
+          let nameColIdx = 2;
+          let fbColIdx = 1;
+
+          ws.eachRow((row, rowNumber) => {
+            if (Object.keys(dayColMap).length >= 25) return;
+            const tempMap = {};
+            row.eachCell((cell, colNumber) => {
+              const v = String(cell.text || cell.value || '').trim();
+              if (/^\d{1,2}$/.test(v)) {
+                const n = Number(v);
+                if (n >= 1 && n <= 31) tempMap[n] = colNumber;
+              }
+            });
+            if (Object.keys(tempMap).length >= 25) {
+              dayColMap = tempMap;
+              const firstDayCol = Math.min(...Object.values(tempMap));
+              nameColIdx = Math.max(1, firstDayCol - 1);
+              fbColIdx = Math.max(1, firstDayCol - 2);
+            }
+          });
+
+          let grupoAtual = 'FUNCIONÁRIOS MANHÃ';
+          ws.eachRow((row, rowNumber) => {
+            const nomeRaw = String(row.getCell(nameColIdx).text || row.getCell(nameColIdx).value || '').trim();
+            if (!nomeRaw) return;
+            const upNome = nomeRaw.toUpperCase();
+            if (upNome.includes('MANH')) { grupoAtual = 'FUNCIONÁRIOS MANHÃ'; return; }
+            if (upNome.includes('NOITE')) { grupoAtual = 'FUNCIONÁRIOS NOITE'; return; }
+            if (isGroupHeaderName(nomeRaw) || upNome.includes('ESCALA')) return;
+
+            const dias = {};
+            const freq = {};
+            Object.entries(dayColMap).forEach(([dayStr, colIdx]) => {
+              const cell = row.getCell(colIdx);
+              const val = String(cell.text || (typeof cell.value === 'object' && cell.value?.result !== undefined ? cell.value.result : cell.value) || '').trim();
+              if (isDarkFill(cell.fill) || !val) {
+                dias[Number(dayStr)] = 'F';
+              } else {
+                dias[Number(dayStr)] = val.toUpperCase();
+                if (/^\d/.test(val)) freq[val] = (freq[val] || 0) + 1;
+              }
+            });
+
+            const horarioPadrao = Object.entries(freq).sort((a, b) => b[1] - a[1])[0]?.[0] || (grupoAtual.includes('NOITE') ? '14' : '6');
+            const fbRaw = fbColIdx !== nameColIdx ? String(row.getCell(fbColIdx).text || row.getCell(fbColIdx).value || '0').trim() : '0';
+
+            if (Object.keys(dias).length > 0) {
+              novaEscala.push({
+                id: Date.now() + rowNumber,
+                grupo: grupoAtual,
+                fb: fbRaw || '0',
+                nome: nomeRaw,
+                horarioPadrao,
+                dias
+              });
+            }
+          });
+        } else if (window.XLSX) {
+          const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1 });
+          let grupoAtual = 'FUNCIONÁRIOS MANHÃ';
+          let dayColMap = {};
+          let nameColIdx = 1;
+
+          rows.forEach((r, rIdx) => {
+            if (!Object.keys(dayColMap).length) {
+              const tmp = {};
+              r.forEach((v, cIdx) => {
+                const s = String(v ?? '').trim();
+                if (/^\d{1,2}$/.test(s) && Number(s) >= 1 && Number(s) <= 31) tmp[Number(s)] = cIdx;
+              });
+              if (Object.keys(tmp).length >= 25) {
+                dayColMap = tmp;
+                nameColIdx = Math.max(0, Math.min(...Object.values(tmp)) - 1);
+              }
+              return;
+            }
+            const nomeRaw = String(r[nameColIdx] ?? '').trim();
+            if (!nomeRaw) return;
+            if (nomeRaw.toUpperCase().includes('MANH')) { grupoAtual = 'FUNCIONÁRIOS MANHÃ'; return; }
+            if (nomeRaw.toUpperCase().includes('NOITE')) { grupoAtual = 'FUNCIONÁRIOS NOITE'; return; }
+            if (isGroupHeaderName(nomeRaw)) return;
+
+            const dias = {};
+            const freq = {};
+            Object.entries(dayColMap).forEach(([d, cIdx]) => {
+              const val = String(r[cIdx] ?? '').trim();
+              dias[Number(d)] = val ? val.toUpperCase() : 'F';
+              if (/^\d/.test(val)) freq[val] = (freq[val] || 0) + 1;
+            });
+            const horarioPadrao = Object.entries(freq).sort((a, b) => b[1] - a[1])[0]?.[0] || '6';
+            novaEscala.push({ id: Date.now() + rIdx, grupo: grupoAtual, fb: '0', nome: nomeRaw, horarioPadrao, dias });
+          });
+        }
+
         if (novaEscala.length) {
           const ym = getEscMesAtual();
           const [anoStr, mesStr] = ym.split('-');
@@ -332,4 +2828,575 @@
         } else {
           showToast('Não foi possível identificar colaboradores na planilha.');
         }
-<!-- ... existing code ... -->
+      } catch (err) {
+        console.error(err);
+        showToast('Erro ao ler a planilha.');
+      } finally {
+        e.target.value = '';
+      }
+    });
+
+    // ==========================================
+    // 7. RENDERIZAÇÃO: CHECKLIST DAS LÍDERES
+    // ==========================================
+    const checklistDateInput = document.getElementById('checklistDate');
+    if (checklistDateInput && !checklistDateInput.value) {
+      checklistDateInput.value = getTodayDateISO();
+    }
+
+    function getChecklistDate() {
+      return (checklistDateInput && checklistDateInput.value) ? checklistDateInput.value : getTodayDateISO();
+    }
+
+    function getChecklistPctForDate(dateISO) {
+      const log = checklistLogs[dateISO] || {};
+      const total = checklistItems.length;
+      if (!total) return 0;
+      const doneCount = checklistItems.filter(it => log[it.id] && log[it.id].done === true).length;
+      return Math.round((doneCount / total) * 100);
+    }
+
+    function renderChecklist() {
+      const dateISO = getChecklistDate();
+      const log = checklistLogs[dateISO] || {};
+
+      // Faixa dos últimos 7 dias
+      const strip = document.getElementById('checklistWeekStrip');
+      if (strip) {
+        const diasSemana = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+        let html = '';
+        for (let i = 6; i >= 0; i--) {
+          const d = new Date();
+          d.setDate(d.getDate() - i);
+          const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+          const pct = getChecklistPctForDate(iso);
+          let cls = 'week-day-btn';
+          if (iso === dateISO) cls += ' active';
+          else if (pct === 100) cls += ' done-day';
+          else if (pct > 0) cls += ' partial-day';
+
+          html += `
+            <button type="button" class="${cls}" onclick="selectChecklistDate('${iso}')">
+              <small>${diasSemana[d.getDay()]}</small>
+              <strong>${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}</strong>
+              <small>${pct}%</small>
+            </button>
+          `;
+        }
+        strip.innerHTML = html;
+      }
+
+      // Contadores
+      const total = checklistItems.length;
+      const doneCount = checklistItems.filter(it => log[it.id]?.done === true).length;
+      const pct = total ? Math.round((doneCount / total) * 100) : 0;
+
+      document.getElementById('checklistProgressLabel').textContent = `${doneCount} de ${total} concluídos`;
+      document.getElementById('checklistProgressPct').textContent = `${pct}%`;
+      const bar = document.getElementById('checklistProgressBar');
+      bar.style.width = `${pct}%`;
+      bar.classList.toggle('done', pct === 100);
+
+      // Filtros
+      const stages = ['Todos', 'Pendentes', 'Manhã', 'Passagem', 'Noite'];
+      document.getElementById('checklistFilters').innerHTML = stages.map(st => {
+        let count = 0;
+        if (st === 'Todos') count = total;
+        else if (st === 'Pendentes') count = total - doneCount;
+        else count = checklistItems.filter(it => it.etapa === st).length;
+        return `<button type="button" class="filter-pill ${checklistFilter === st ? 'active' : ''}" onclick="setChecklistFilter('${st}')">${st} (${count})</button>`;
+      }).join('');
+
+      // Lista filtrada
+      const visible = checklistItems.filter(it => {
+        const isDone = log[it.id]?.done === true;
+        if (checklistFilter === 'Pendentes') return !isDone;
+        if (checklistFilter === 'Todos') return true;
+        return it.etapa === checklistFilter;
+      });
+
+      const listEl = document.getElementById('checklistList');
+      if (!visible.length) {
+        listEl.innerHTML = '<p class="muted" style="text-align:center; padding:16px;">Nenhuma tarefa neste filtro.</p>';
+        return;
+      }
+
+      listEl.innerHTML = visible.map(it => {
+        const entry = log[it.id] || {};
+        const isDone = entry.done === true;
+        const idxReal = checklistItems.findIndex(x => x.id === it.id);
+        return `
+          <div class="checklist-item ${isDone ? 'done' : ''}">
+            <label class="checklist-left" style="text-transform:none; letter-spacing:0; margin:0; color:inherit;">
+              <input type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleChecklistItem(${it.id})" />
+              <div>
+                <div class="checklist-text">${escapeHtml(it.texto)}</div>
+                <div class="checklist-meta">
+                  <span class="stage-badge">${escapeHtml(it.etapa)}</span>
+                  ${isDone && entry.by ? `<span>✓ ${escapeHtml(entry.by)} às ${escapeHtml(entry.at || '')}</span>` : ''}
+                </div>
+                ${entry.note ? `<div class="checklist-note">💬 ${escapeHtml(entry.note)}</div>` : ''}
+              </div>
+            </label>
+            <div class="checklist-actions">
+              <button type="button" class="btn btn-soft btn-sm" title="Observação" onclick="openNoteModal(${it.id})">💬</button>
+              <button type="button" class="btn btn-soft btn-sm" title="Subir" ${idxReal === 0 ? 'disabled' : ''} onclick="moveChecklistItem(${it.id}, -1)">↑</button>
+              <button type="button" class="btn btn-soft btn-sm" title="Descer" ${idxReal === checklistItems.length - 1 ? 'disabled' : ''} onclick="moveChecklistItem(${it.id}, 1)">↓</button>
+              <button type="button" class="btn btn-danger btn-sm" title="Excluir tarefa" onclick="removeChecklistItem(${it.id})">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.selectChecklistDate = (iso) => {
+      if (checklistDateInput) checklistDateInput.value = iso;
+      renderChecklist();
+    };
+
+    window.setChecklistFilter = (st) => {
+      checklistFilter = st;
+      renderChecklist();
+    };
+
+    window.toggleChecklistItem = (id) => {
+      if (!isGestorMode) return;
+      const dateISO = getChecklistDate();
+      if (!checklistLogs[dateISO]) checklistLogs[dateISO] = {};
+      const prev = checklistLogs[dateISO][id] || {};
+      const nextDone = !(prev.done === true);
+      const nowTime = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      const who = getDisplayName(currentUser?.email);
+
+      // Grava explicitamente done: false ao desmarcar para evitar conflito com Firestore merge: true
+      checklistLogs[dateISO][id] = {
+        done: nextDone,
+        by: nextDone ? who : '',
+        at: nextDone ? nowTime : '',
+        note: prev.note || ''
+      };
+      save('lopo_checklist_logs', checklistLogs);
+      renderChecklist();
+    };
+
+    window.moveChecklistItem = (id, dir) => {
+      if (!isGestorMode) return;
+      const idx = checklistItems.findIndex(x => x.id === id);
+      const target = idx + dir;
+      if (idx < 0 || target < 0 || target >= checklistItems.length) return;
+      [checklistItems[idx], checklistItems[target]] = [checklistItems[target], checklistItems[idx]];
+      save('lopo_checklist_items', checklistItems);
+      renderChecklist();
+    };
+
+    window.removeChecklistItem = (id) => {
+      if (!isGestorMode) return;
+      checklistItems = checklistItems.filter(x => x.id !== id);
+      save('lopo_checklist_items', checklistItems);
+      renderChecklist();
+      showToast('Tarefa removida.');
+    };
+
+    window.resetDefaultChecklist = () => {
+      if (!isGestorMode) return;
+      checklistItems = DEFAULT_CHECKLIST_ITEMS.map(x => ({ ...x }));
+      save('lopo_checklist_items', checklistItems);
+      renderChecklist();
+      showToast('Lista padrão restaurada!');
+    };
+
+    let editingNoteTaskId = null;
+    window.openNoteModal = (id) => {
+      editingNoteTaskId = id;
+      const task = checklistItems.find(x => x.id === id);
+      const dateISO = getChecklistDate();
+      const prev = checklistLogs[dateISO]?.[id] || {};
+      document.getElementById('noteModalTaskName').textContent = task ? task.texto : '';
+      document.getElementById('noteModalInput').value = prev.note || '';
+      document.getElementById('noteModal').classList.add('open');
+    };
+
+    window.closeNoteModal = () => {
+      document.getElementById('noteModal').classList.remove('open');
+      editingNoteTaskId = null;
+    };
+
+    window.saveTaskNote = () => {
+      if (!editingNoteTaskId) return;
+      const dateISO = getChecklistDate();
+      if (!checklistLogs[dateISO]) checklistLogs[dateISO] = {};
+      const prev = checklistLogs[dateISO][editingNoteTaskId] || { done: false, by: '', at: '' };
+      checklistLogs[dateISO][editingNoteTaskId] = {
+        ...prev,
+        note: document.getElementById('noteModalInput').value.trim()
+      };
+      save('lopo_checklist_logs', checklistLogs);
+      closeNoteModal();
+      renderChecklist();
+      showToast('Observação salva!');
+    };
+
+    if (checklistDateInput) checklistDateInput.addEventListener('change', renderChecklist);
+
+    document.getElementById('formNovoChecklist').addEventListener('submit', e => {
+      e.preventDefault();
+      if (!isGestorMode) return;
+      const texto = document.getElementById('novoCheckTexto').value.trim();
+      const etapa = document.getElementById('novoCheckEtapa').value;
+      if (!texto) return;
+      checklistItems.push({ id: Date.now(), texto, etapa });
+      save('lopo_checklist_items', checklistItems);
+      e.target.reset();
+      renderChecklist();
+      showToast('Tarefa adicionada!');
+    });
+
+    window.copyChecklistWhatsApp = () => {
+      const dateISO = getChecklistDate();
+      const log = checklistLogs[dateISO] || {};
+      const pct = getChecklistPctForDate(dateISO);
+      const [y, m, d] = dateISO.split('-');
+      const linhas = [`*✅ CHECKLIST LOPO CAFÉ — ${d}/${m}/${y}* (${pct}%)`, ''];
+      checklistItems.forEach(it => {
+        const entry = log[it.id] || {};
+        const ok = entry.done === true;
+        linhas.push(`${ok ? '✅' : '⬜'} [${it.etapa}] ${it.texto}${ok && entry.by ? ` _(${entry.by} ${entry.at})_` : ''}`);
+        if (entry.note) linhas.push(`   💬 _${entry.note}_`);
+      });
+      copyToClipboard(linhas.join('\n'), 'Checklist copiado para o WhatsApp!');
+    };
+
+    // ==========================================
+    // 8. OCORRÊNCIAS
+    // ==========================================
+    function renderOcorrencias() {
+      const box = document.getElementById('listaOcorrencias');
+      if (!box) return;
+      if (!ocorrencias.length) {
+        box.innerHTML = '<p class="muted">Nenhuma ocorrência registrada.</p>';
+        return;
+      }
+      box.innerHTML = ocorrencias.map(o => {
+        const badgeCls = o.prioridade === 'Alta' ? 'badge-alta' : (o.prioridade === 'Média' ? 'badge-media' : 'badge-baixa');
+        return `
+          <div class="item-row">
+            <div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:5px;">
+                <span class="badge ${badgeCls}">${escapeHtml(o.prioridade)}</span>
+                <span class="badge badge-info">${escapeHtml(o.turno)}</span>
+                <strong style="font-size:0.86rem;">${escapeHtml(o.responsavel)}</strong>
+                <span class="muted" style="font-size:0.76rem;">• ${escapeHtml(o.data)}</span>
+              </div>
+              <div style="font-size:0.9rem; white-space:pre-wrap;">${escapeHtml(o.descricao)}</div>
+            </div>
+            <button type="button" class="btn btn-danger btn-sm" onclick="removeOcorrencia(${o.id})">Excluir</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('formOcorrencia').addEventListener('submit', e => {
+      e.preventDefault();
+      if (!isGestorMode) return;
+      ocorrencias.unshift({
+        id: Date.now(),
+        turno: document.getElementById('ocTurno').value,
+        prioridade: document.getElementById('ocPrioridade').value,
+        responsavel: document.getElementById('ocResp').value.trim(),
+        descricao: document.getElementById('ocDesc').value.trim(),
+        data: new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+      });
+      save('lopo_ocorrencias', ocorrencias);
+      document.getElementById('ocDesc').value = '';
+      renderOcorrencias();
+      showToast('Ocorrência registrada!');
+    });
+
+    window.removeOcorrencia = (id) => {
+      if (!isGestorMode) return;
+      ocorrencias = ocorrencias.filter(o => o.id !== id);
+      save('lopo_ocorrencias', ocorrencias);
+      renderOcorrencias();
+      showToast('Ocorrência excluída.');
+    };
+
+    // ==========================================
+    // 9. PERDAS / DESPERDÍCIOS
+    // ==========================================
+    function formatPerdasByUnit(lista) {
+      if (!lista.length) return 'Nenhuma perda';
+      const totais = {};
+      lista.forEach(p => {
+        const un = p.unidade || 'un';
+        totais[un] = (totais[un] || 0) + (Number(p.qtd) || 0);
+      });
+      return Object.entries(totais)
+        .map(([un, val]) => `${Number(val.toFixed(2))} ${un}`)
+        .join(' • ');
+    }
+
+    function renderPerdas() {
+      const todayISO = getTodayDateISO();
+      const hoje = desperdicios.filter(d => d.dateISO === todayISO);
+      document.getElementById('perdasHojeResumo').textContent = formatPerdasByUnit(hoje);
+      document.getElementById('perdasTotalResumo').textContent = `${desperdicios.length} registros (${formatPerdasByUnit(desperdicios)})`;
+
+      const box = document.getElementById('listaPerdas');
+      if (!box) return;
+      if (!desperdicios.length) {
+        box.innerHTML = '<p class="muted">Nenhuma perda registrada.</p>';
+        return;
+      }
+      box.innerHTML = desperdicios.map(d => `
+        <div class="item-row">
+          <div>
+            <strong>${escapeHtml(d.produto)}</strong> — <span class="badge badge-alta">${escapeHtml(d.qtd)} ${escapeHtml(d.unidade || 'un')}</span>
+            <div class="muted" style="margin-top:4px; font-size:0.8rem;">
+              Turno: ${escapeHtml(d.turno)} • Resp.: ${escapeHtml(d.responsavel)} • ${escapeHtml(d.data)}
+            </div>
+          </div>
+          <button type="button" class="btn btn-danger btn-sm" onclick="removePerda(${d.id})">Excluir</button>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('formPerda').addEventListener('submit', e => {
+      e.preventDefault();
+      if (!isGestorMode) return;
+      desperdicios.unshift({
+        id: Date.now(),
+        produto: document.getElementById('perdaProd').value.trim(),
+        qtd: Number(document.getElementById('perdaQtd').value) || 0,
+        unidade: document.getElementById('perdaUn').value,
+        turno: document.getElementById('perdaTurno').value,
+        responsavel: document.getElementById('perdaResp').value.trim(),
+        dateISO: getTodayDateISO(),
+        data: new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+      });
+      save('lopo_desperdicios', desperdicios);
+      document.getElementById('perdaProd').value = '';
+      document.getElementById('perdaQtd').value = '';
+      renderPerdas();
+      showToast('Perda registrada!');
+    });
+
+    window.removePerda = (id) => {
+      if (!isGestorMode) return;
+      desperdicios = desperdicios.filter(d => d.id !== id);
+      save('lopo_desperdicios', desperdicios);
+      renderPerdas();
+      showToast('Registro de perda excluído.');
+    };
+
+    // ==========================================
+    // 10. POPS
+    // ==========================================
+    function renderPops() {
+      const box = document.getElementById('listaPops');
+      if (!box) return;
+      const q = (document.getElementById('buscaPop')?.value || '').trim().toLowerCase();
+      const filtrados = pops.filter(p =>
+        !q || p.titulo.toLowerCase().includes(q) || p.categoria.toLowerCase().includes(q) || p.conteudo.toLowerCase().includes(q)
+      );
+      if (!filtrados.length) {
+        box.innerHTML = '<p class="muted">Nenhum POP encontrado.</p>';
+        return;
+      }
+      box.innerHTML = filtrados.map(p => `
+        <details class="pop-item">
+          <summary>
+            <span>${escapeHtml(p.titulo)} <span class="badge badge-info" style="margin-left:6px;">${escapeHtml(p.categoria)}</span></span>
+            ${isGestorMode ? `<button type="button" class="btn btn-danger btn-sm" onclick="event.preventDefault(); removePop(${p.id})">Excluir</button>` : ''}
+          </summary>
+          <div class="pop-body">${escapeHtml(p.conteudo)}</div>
+        </details>
+      `).join('');
+    }
+
+    document.getElementById('buscaPop').addEventListener('input', renderPops);
+
+    document.getElementById('formPop').addEventListener('submit', e => {
+      e.preventDefault();
+      if (!isGestorMode) return;
+      pops.unshift({
+        id: Date.now(),
+        titulo: document.getElementById('popTitulo').value.trim(),
+        categoria: document.getElementById('popCategoria').value.trim(),
+        conteudo: document.getElementById('popConteudo').value.trim()
+      });
+      save('lopo_pops', pops);
+      e.target.reset();
+      renderPops();
+      showToast('POP adicionado!');
+    });
+
+    window.removePop = (id) => {
+      if (!isGestorMode) return;
+      pops = pops.filter(p => p.id !== id);
+      save('lopo_pops', pops);
+      renderPops();
+      showToast('POP removido.');
+    };
+
+    // ==========================================
+    // 11. RESUMO WHATSAPP & BACKUP MODAL
+    // ==========================================
+    function copyToClipboard(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      showToast(successMsg);
+    }
+
+    window.copyWhatsAppSummary = () => {
+      const now = new Date();
+      const todayISO = getTodayDateISO();
+      const todayYm = getCurrentYearMonth();
+      const todayDay = now.getDate();
+      const dataBr = now.toLocaleDateString('pt-BR');
+
+      const fatPct = metas.fatMeta > 0 ? Math.round((metas.fatAtual / metas.fatMeta) * 100) : 0;
+      const faltaFat = Math.max(0, (Number(metas.fatMeta) || 0) - (Number(metas.fatAtual) || 0));
+      const totalDiasMes = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+      const diasRest = Math.max(1, totalDiasMes - todayDay + 1);
+      const faltaDia = faltaFat / diasRest;
+
+      const equipeHoje = [];
+      getEscalaDoMes(todayYm).forEach(c => {
+        const val = getDiaValor(c, todayDay).toUpperCase();
+        if (val && !['F', 'FOLGA', 'FB', 'FA', 'AT'].includes(val)) {
+          equipeHoje.push(`${c.nome} (${val}h)`);
+        }
+      });
+
+      const perdasHoje = desperdicios.filter(d => d.dateISO === todayISO);
+      const checkPct = getChecklistPctForDate(todayISO);
+      const ultimasOc = ocorrencias.slice(0, 3).map(o => `• [${o.turno}] ${o.descricao}`).join('\n');
+
+      const texto = [
+        `*☕ RESUMO LOPO CAFÉ (PIER B) — ${dataBr}*`,
+        '',
+        `*📊 METAS*`,
+        `• Faturamento: ${formatBRL(metas.fatAtual)} / ${formatBRL(metas.fatMeta)} (${fatPct}%)`,
+        `• Falta: ${formatBRL(faltaFat)} (${formatBRL(faltaDia)}/dia nos ${diasRest} dias restantes)`,
+        `• Ticket Médio: ${formatBRL(metas.tmAtual)} / Meta ${formatBRL(metas.tmMeta)}`,
+        `• Adicionais Manhã: ${metas.adicManha}/${metas.adicManhaMeta} | Noite: ${metas.adicNoite}/${metas.adicNoiteMeta}`,
+        '',
+        `*🗓️ EQUIPE HOJE*`,
+        equipeHoje.length ? equipeHoje.join(', ') : 'Sem escala cadastrada para hoje',
+        '',
+        `*✅ CHECKLIST HOJE:* ${checkPct}% concluído`,
+        `*🗑️ PERDAS HOJE:* ${formatPerdasByUnit(perdasHoje)}`,
+        ultimasOc ? `\n*📝 ÚLTIMAS OCORRÊNCIAS*\n${ultimasOc}` : ''
+      ].filter(Boolean).join('\n');
+
+      copyToClipboard(texto, 'Resumo copiado para o WhatsApp!');
+    };
+
+    window.openFirebaseModal = () => {
+      const cfg = getStoredFirebaseConfig();
+      document.getElementById('firebaseConfigInput').value = cfg ? JSON.stringify(cfg, null, 2) : '';
+      document.getElementById('firebaseModal').classList.add('open');
+    };
+
+    window.closeFirebaseModal = () => {
+      document.getElementById('firebaseModal').classList.remove('open');
+    };
+
+    window.saveFirebaseConfigFromModal = () => {
+      const raw = document.getElementById('firebaseConfigInput').value.trim();
+      try {
+        // Aceita JSON puro ou trecho JS com chaves sem aspas
+        let parsed;
+        try {
+          parsed = JSON.parse(raw);
+        } catch {
+          const cleaned = raw
+            .replace(/^[\s\S]*?\{/, '{')
+            .replace(/\}[\s\S]*$/, '}')
+            .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+            .replace(/'/g, '"')
+            .replace(/,\s*}/g, '}');
+          parsed = JSON.parse(cleaned);
+        }
+        if (!parsed.apiKey || !parsed.projectId) throw new Error('Config incompleta');
+        localStorage.setItem('lopo_firebase_config', JSON.stringify(parsed));
+        closeFirebaseModal();
+        showToast('Configuração salva! Recarregando...');
+        setTimeout(() => location.reload(), 600);
+      } catch {
+        showToast('Formato inválido. Cole o objeto firebaseConfig completo.');
+      }
+    };
+
+    window.manualCloudBackup = async () => {
+      if (!db || !currentUser) return showToast('Conecte ao Firebase primeiro.');
+      try {
+        const data = collectAllData();
+        await db.collection('portal_gestor').doc('dados_atuais').set(data, { merge: true });
+        await db.collection('portal_gestor_backups').add(data);
+        showToast('Backup salvo na nuvem com sucesso!');
+      } catch {
+        showToast('Erro ao salvar backup na nuvem.');
+      }
+    };
+
+    window.exportJsonBackup = () => {
+      const blob = new Blob([JSON.stringify(collectAllData(), null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `backup-lopo-cafe-${getTodayDateISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup .json baixado!');
+    };
+
+    document.getElementById('importJsonInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        applyRemoteData(data);
+        scheduleCloudSave();
+        renderAll();
+        closeFirebaseModal();
+        showToast('Backup .json restaurado com sucesso!');
+      } catch {
+        showToast('Arquivo JSON inválido.');
+      } finally {
+        e.target.value = '';
+      }
+    });
+
+    // ==========================================
+    // 12. RENDER GERAL & STARTUP
+    // ==========================================
+    function renderAll() {
+      renderMetas();
+      renderEscala();
+      renderChecklist();
+      renderOcorrencias();
+      renderPerdas();
+      renderPops();
+    }
+
+    document.getElementById('todayDateText').textContent = new Date().toLocaleDateString('pt-BR', {
+      weekday: 'long', day: '2-digit', month: 'long', year: 'numeric'
+    });
+
+    initFirebase();
+  </script>
+</body>
+</html>
