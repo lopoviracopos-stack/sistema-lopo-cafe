@@ -21,14 +21,14 @@
 
   <style>
     :root {
-      --bg: #f3f7f4;
+      --bg: #f2f7f4;
       --surface: #ffffff;
-      --surface-soft: #f6faf7;
-      --border: #d8e5dc;
-      --text: #132a1e;
-      --muted: #526b5e;
+      --surface-soft: #f5faf7;
+      --border: #d5e5dc;
+      --text: #162920;
+      --muted: #557063;
       --primary: #1b4332;
-      --primary-hover: #112d21;
+      --primary-hover: #133124;
       --accent: #2d6a4f;
       --accent-soft: #e6f4ec;
       --success: #1f7a4c;
@@ -61,7 +61,7 @@
       align-items: center;
       justify-content: center;
       padding: 20px;
-      background: radial-gradient(circle at top right, #2d6a4f, #0f291e 65%);
+      background: radial-gradient(circle at top right, #2d6a4f, #132a1f 65%);
     }
 
     .login-card {
@@ -91,211 +91,6 @@
       justify-content: center;
       margin-bottom: 12px;
       box-shadow: 0 10px 24px rgba(27, 67, 50, 0.28);
-    }
-/* ... existing code ... -->
-    .sidebar {
-      position: fixed;
-      top: 0;
-      left: 0;
-      bottom: 0;
-      width: var(--sidebar-w);
-      background: var(--primary);
-      color: #eef7f1;
-      display: flex;
-      flex-direction: column;
-      padding: 20px 14px;
-      z-index: 40;
-      transition: transform 0.25s ease;
-    }
-/* ... existing code ... -->
-    .sidebar-brand small {
-      display: block;
-      font-size: 0.74rem;
-      color: #b7d7c5;
-      margin-top: 2px;
-    }
-
-    .nav-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      flex: 1;
-    }
-
-    .nav-btn {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      width: 100%;
-      padding: 11px 14px;
-      border: none;
-      border-radius: 11px;
-      background: transparent;
-      color: #d8ece0;
-      font-size: 0.92rem;
-      font-weight: 600;
-      cursor: pointer;
-      text-align: left;
-      transition: background 0.18s, color 0.18s;
-    }
-
-    .nav-btn:hover {
-      background: rgba(255, 255, 255, 0.1);
-      color: #fff;
-    }
-
-    .nav-btn.active {
-      background: var(--accent);
-      color: #fff;
-      box-shadow: 0 6px 14px rgba(45, 106, 79, 0.35);
-    }
-
-    .sidebar-footer {
-      padding-top: 12px;
-      border-top: 1px solid rgba(255, 255, 255, 0.12);
-      font-size: 0.76rem;
-      color: #a7cab6;
-      line-height: 1.45;
-    }
-/* ... existing code ... -->
-    .role-pill {
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      background: var(--accent-soft);
-      color: var(--primary);
-      border: 1px solid #b7dec8;
-    }
-/* ... existing code ... -->
-    input:focus, select:focus, textarea:focus {
-      outline: none;
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(45, 106, 79, 0.18);
-    }
-/* ... existing code ... -->
-    .btn-accent {
-      background: var(--accent);
-      color: #fff;
-    }
-    .btn-accent:hover { background: #22543d; }
-
-    .btn-soft {
-      background: var(--surface-soft);
-      color: var(--text);
-      border-color: var(--border);
-    }
-    .btn-soft:hover { background: #e7f1ea; }
-/* ... existing code ... -->
-    .progress-bar {
-      width: 100%;
-      height: 11px;
-      background: #e2ece5;
-      border-radius: 999px;
-      overflow: hidden;
-      margin: 10px 0 6px;
-    }
-
-    .progress-fill {
-      height: 100%;
-      background: linear-gradient(90deg, #2d6a4f, #40916c);
-      border-radius: 999px;
-      transition: width 0.35s ease;
-    }
-
-    .progress-fill.done {
-      background: linear-gradient(90deg, #1f7a4c, #34a86e);
-    }
-
-    .summary-strip {
-      background: linear-gradient(135deg, var(--primary), #2d6a4f);
-      color: #fff;
-      border-radius: var(--radius);
-      padding: 16px 20px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      flex-wrap: wrap;
-      margin-bottom: 18px;
-    }
-
-    .summary-strip strong { font-size: 1.15rem; }
-    .summary-strip span { font-size: 0.85rem; color: #cbe6d6; }
-
-    /* ============ ESCALA (MATRIZ EXCEL) ============ */
-    .today-card {
-      background: linear-gradient(135deg, #f0f9f4, #ffffff);
-      border: 1px solid #b7dec8;
-      border-radius: var(--radius);
-      padding: 14px 18px;
-      margin-bottom: 16px;
-    }
-/* ... existing code ... -->
-    .matrix-table .group-row td {
-      background: #e8f5e9;
-      color: #1b4332;
-      font-weight: 800;
-      text-align: left;
-      padding: 6px 10px;
-      letter-spacing: 0.03em;
-    }
-/* ... existing code ... -->
-    .crosshair-row td:not(.cell-folga) {
-      background-color: #f0f9f4;
-    }
-
-    .crosshair-col:not(.cell-folga):not(.today-col) {
-      background-color: #e4f5ea !important;
-    }
-
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-    }
-
-    /* ============ TELA DE LOGIN ============ */
-    .login-screen {
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      background: radial-gradient(circle at top right, #4c2f20, #23140d 65%);
-    }
-
-    .login-card {
-      width: 100%;
-      max-width: 410px;
-      background: var(--surface);
-      border-radius: 20px;
-      padding: 32px 28px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-    }
-
-    .login-brand {
-      text-align: center;
-      margin-bottom: 24px;
-    }
-
-    .login-logo {
-      width: 58px;
-      height: 58px;
-      border-radius: 16px;
-      background: linear-gradient(135deg, var(--primary), var(--accent));
-      color: #fff;
-      font-size: 1.7rem;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 12px;
-      box-shadow: 0 10px 24px rgba(59, 35, 23, 0.25);
     }
 
     .login-brand h1 {
@@ -379,7 +174,7 @@
       bottom: 0;
       width: var(--sidebar-w);
       background: var(--primary);
-      color: #f9f3eb;
+      color: #eef7f1;
       display: flex;
       flex-direction: column;
       padding: 20px 14px;
@@ -418,7 +213,7 @@
     .sidebar-brand small {
       display: block;
       font-size: 0.74rem;
-      color: #d9c5b2;
+      color: #b7d7c5;
       margin-top: 2px;
     }
 
@@ -438,7 +233,7 @@
       border: none;
       border-radius: 11px;
       background: transparent;
-      color: #eadfd4;
+      color: #d8ece0;
       font-size: 0.92rem;
       font-weight: 600;
       cursor: pointer;
@@ -454,14 +249,14 @@
     .nav-btn.active {
       background: var(--accent);
       color: #fff;
-      box-shadow: 0 6px 14px rgba(197, 137, 54, 0.35);
+      box-shadow: 0 6px 14px rgba(45, 106, 79, 0.35);
     }
 
     .sidebar-footer {
       padding-top: 12px;
       border-top: 1px solid rgba(255, 255, 255, 0.12);
       font-size: 0.76rem;
-      color: #ccb7a3;
+      color: #a7cab6;
       line-height: 1.45;
     }
 
@@ -542,7 +337,7 @@
       font-weight: 700;
       background: var(--accent-soft);
       color: var(--primary);
-      border: 1px solid #ead1aa;
+      border: 1px solid #b7dec8;
     }
 
     .role-pill.equipe {
@@ -633,7 +428,7 @@
     input:focus, select:focus, textarea:focus {
       outline: none;
       border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(197, 137, 54, 0.18);
+      box-shadow: 0 0 0 3px rgba(45, 106, 79, 0.18);
     }
 
     textarea { resize: vertical; min-height: 76px; }
@@ -666,14 +461,14 @@
       background: var(--accent);
       color: #fff;
     }
-    .btn-accent:hover { background: #ad7428; }
+    .btn-accent:hover { background: #22543d; }
 
     .btn-soft {
       background: var(--surface-soft);
       color: var(--text);
       border-color: var(--border);
     }
-    .btn-soft:hover { background: #efe8de; }
+    .btn-soft:hover { background: #e7f1ea; }
 
     .btn-success {
       background: var(--success);
@@ -694,6 +489,7 @@
     body.is-gestor .gestor-only { display: revert; }
     body.is-gestor .gestor-only.flex { display: inline-flex; }
     body.is-gestor .gestor-only.block { display: block; }
+    body.is-gestor .gestor-only.grid-2 { display: grid; }
     body.is-gestor .gestor-only.nav-btn { display: flex; }
 
     /* ============ METAS ============ */
@@ -732,7 +528,7 @@
     .progress-bar {
       width: 100%;
       height: 11px;
-      background: #ece5dc;
+      background: #e2ece5;
       border-radius: 999px;
       overflow: hidden;
       margin: 10px 0 6px;
@@ -740,7 +536,7 @@
 
     .progress-fill {
       height: 100%;
-      background: linear-gradient(90deg, var(--accent), #e0a74d);
+      background: linear-gradient(90deg, #2d6a4f, #40916c);
       border-radius: 999px;
       transition: width 0.35s ease;
     }
@@ -750,7 +546,7 @@
     }
 
     .summary-strip {
-      background: linear-gradient(135deg, var(--primary), #543322);
+      background: linear-gradient(135deg, var(--primary), #2d6a4f);
       color: #fff;
       border-radius: var(--radius);
       padding: 16px 20px;
@@ -763,12 +559,12 @@
     }
 
     .summary-strip strong { font-size: 1.15rem; }
-    .summary-strip span { font-size: 0.85rem; color: #ead7c3; }
+    .summary-strip span { font-size: 0.85rem; color: #cbe6d6; }
 
     /* ============ ESCALA (MATRIZ EXCEL) ============ */
     .today-card {
-      background: linear-gradient(135deg, #fffaf0, #ffffff);
-      border: 1px solid #ead1aa;
+      background: linear-gradient(135deg, #f0f9f4, #ffffff);
+      border: 1px solid #b7dec8;
       border-radius: var(--radius);
       padding: 14px 18px;
       margin-bottom: 16px;
@@ -916,8 +712,8 @@
     }
 
     .matrix-table .group-row td {
-      background: #fff4d9;
-      color: #3b2317;
+      background: #e8f5e9;
+      color: #1b4332;
       font-weight: 800;
       text-align: left;
       padding: 6px 10px;
@@ -954,20 +750,20 @@
     }
 
     .today-col {
-      background: #c58936 !important;
+      background: #2d6a4f !important;
       color: #fff !important;
     }
 
     .today-cell {
-      box-shadow: inset 0 0 0 2px #c58936;
+      box-shadow: inset 0 0 0 2px #2d6a4f;
     }
 
     .crosshair-row td:not(.cell-folga) {
-      background-color: #fff8eb;
+      background-color: #f0f9f4;
     }
 
     .crosshair-col:not(.cell-folga):not(.today-col) {
-      background-color: #fff3db !important;
+      background-color: #e4f5ea !important;
     }
 
     .name-cell-inner {
@@ -1193,7 +989,7 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(20, 13, 9, 0.55);
+      background: rgba(12, 28, 20, 0.55);
       display: none;
       align-items: center;
       justify-content: center;
@@ -1504,8 +1300,8 @@
             </div>
           </div>
 
-          <div class="grid-2 gestor-only block" style="display:grid;">
-            <div class="card gestor-only block">
+          <div class="grid-2 gestor-only">
+            <div class="card">
               <div class="card-header">
                 <h3 class="card-title">Lançar Falta / Atestado / Folga Bônus</h3>
               </div>
@@ -1540,7 +1336,7 @@
               <div id="listaOcorrenciasEscala" style="margin-top:14px;"></div>
             </div>
 
-            <div class="card gestor-only block">
+            <div class="card">
               <div class="card-header">
                 <h3 class="card-title">Adicionar Colaborador neste Mês</h3>
               </div>
@@ -1779,7 +1575,7 @@
       </div>
 
       <p class="muted" style="margin-top:0;">
-        Cole abaixo o objeto JSON do seu <strong>firebaseConfig</strong> (encontrado em Configurações do Projeto no Firebase Console) para conectar em tempo real.
+        Conexão configurada para o projeto <strong>sistema-lopo-cafe</strong>. Você pode fazer backup manual ou exportar/importar os dados em JSON abaixo.
       </p>
 
       <label for="firebaseConfigInput">firebaseConfig (JSON)</label>
@@ -1817,7 +1613,6 @@
     // ==========================================
     // 0. CONFIGURAÇÃO FIREBASE E UTILITÁRIOS
     // ==========================================
-    // Configuração oficial do projeto "sistema-lopo-cafe" embutida para conexão automática.
     const DEFAULT_FIREBASE_CONFIG = {
       apiKey: "AIzaSyDhZs48qi87J_wLihoyRb9F7Yu2337kiCE",
       authDomain: "sistema-lopo-cafe.firebaseapp.com",
@@ -2059,7 +1854,6 @@
       const raw = hasExplicit ? (dias[day] ?? dias[String(day)]) : undefined;
       if (raw === '' || raw === null) return 'F';
       if (raw === undefined) {
-        // Se já existem dias preenchidos nessa linha e este dia está vazio, trata como Folga Semanal
         if (Object.keys(dias).length > 0) return 'F';
         return String(colab.horarioPadrao || '6');
       }
@@ -2132,13 +1926,11 @@
         pill.textContent = '👁️ Modo Equipe';
       }
 
-      // Preenche responsável automaticamente
       const ocResp = document.getElementById('ocResp');
       const perdaResp = document.getElementById('perdaResp');
       if (ocResp && !ocResp.value) ocResp.value = displayName;
       if (perdaResp && !perdaResp.value) perdaResp.value = displayName;
 
-      // Se modo equipe estiver em aba restrita, volta para Metas
       const activeNav = document.querySelector('.nav-btn.active');
       if (!isGestorMode && activeNav && activeNav.classList.contains('gestor-only')) {
         switchTab('metas');
@@ -2391,7 +2183,6 @@
       barAN.style.width = `${Math.min(100, anPct)}%`;
       barAN.classList.toggle('done', anPct >= 100);
 
-      // Preenche inputs do formulário
       document.getElementById('inFatAtual').value = fatAtual;
       document.getElementById('inFatMeta').value = fatMeta;
       document.getElementById('inTmAtual').value = tmAtual;
@@ -2513,7 +2304,6 @@
       rowsHtml += '</tbody>';
       table.innerHTML = rowsHtml;
 
-      // Crosshair (régua interativa)
       table.querySelectorAll('td.day-cell').forEach(cell => {
         cell.addEventListener('mouseenter', () => {
           const day = cell.dataset.day;
@@ -2527,7 +2317,6 @@
         });
       });
 
-      // Resumo Hoje na Escala
       const hojeCard = document.getElementById('escalaHojeCard');
       if (hojeCard) {
         if (todayDay > 0 && escalaMes.length) {
@@ -2559,7 +2348,6 @@
         }
       }
 
-      // Selects do formulário de ocorrência na escala
       const selColab = document.getElementById('escOcColab');
       const selDia = document.getElementById('escOcDia');
       if (selColab) {
@@ -2691,7 +2479,6 @@
       showToast(`${nome} adicionado à escala!`);
     });
 
-    // Importador ExcelJS (lê células pretas) + fallback SheetJS
     function isDarkFill(fill) {
       if (!fill || fill.type !== 'pattern' || fill.pattern === 'none') return false;
       const fg = fill.fgColor || {};
@@ -2725,7 +2512,7 @@
           let nameColIdx = 2;
           let fbColIdx = 1;
 
-          ws.eachRow((row, rowNumber) => {
+          ws.eachRow((row) => {
             if (Object.keys(dayColMap).length >= 25) return;
             const tempMap = {};
             row.eachCell((cell, colNumber) => {
@@ -2860,7 +2647,6 @@
       const dateISO = getChecklistDate();
       const log = checklistLogs[dateISO] || {};
 
-      // Faixa dos últimos 7 dias
       const strip = document.getElementById('checklistWeekStrip');
       if (strip) {
         const diasSemana = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -2886,7 +2672,6 @@
         strip.innerHTML = html;
       }
 
-      // Contadores
       const total = checklistItems.length;
       const doneCount = checklistItems.filter(it => log[it.id]?.done === true).length;
       const pct = total ? Math.round((doneCount / total) * 100) : 0;
@@ -2897,7 +2682,6 @@
       bar.style.width = `${pct}%`;
       bar.classList.toggle('done', pct === 100);
 
-      // Filtros
       const stages = ['Todos', 'Pendentes', 'Manhã', 'Passagem', 'Noite'];
       document.getElementById('checklistFilters').innerHTML = stages.map(st => {
         let count = 0;
@@ -2907,7 +2691,6 @@
         return `<button type="button" class="filter-pill ${checklistFilter === st ? 'active' : ''}" onclick="setChecklistFilter('${st}')">${st} (${count})</button>`;
       }).join('');
 
-      // Lista filtrada
       const visible = checklistItems.filter(it => {
         const isDone = log[it.id]?.done === true;
         if (checklistFilter === 'Pendentes') return !isDone;
@@ -2968,7 +2751,6 @@
       const nowTime = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
       const who = getDisplayName(currentUser?.email);
 
-      // Grava explicitamente done: false ao desmarcar para evitar conflito com Firestore merge: true
       checklistLogs[dateISO][id] = {
         done: nextDone,
         by: nextDone ? who : '',
@@ -3067,8 +2849,19 @@
     };
 
     // ==========================================
-    // 8. OCORRÊNCIAS
+    // 8. OCORRÊNCIAS (COMPATÍVEL COM DADOS ANTIGOS)
     // ==========================================
+    function getOcorrenciaFields(o) {
+      return {
+        id: o.id,
+        prioridade: o.prioridade || o.prio || o.nivel || 'Média',
+        turno: o.turno || '-',
+        responsavel: o.responsavel || o.resp || o.autor || o.usuario || '-',
+        descricao: o.descricao || o.desc || o.texto || o.mensagem || o.obs || '',
+        data: o.data || o.date || ''
+      };
+    }
+
     function renderOcorrencias() {
       const box = document.getElementById('listaOcorrencias');
       if (!box) return;
@@ -3076,7 +2869,8 @@
         box.innerHTML = '<p class="muted">Nenhuma ocorrência registrada.</p>';
         return;
       }
-      box.innerHTML = ocorrencias.map(o => {
+      box.innerHTML = ocorrencias.map(raw => {
+        const o = getOcorrenciaFields(raw);
         const badgeCls = o.prioridade === 'Alta' ? 'badge-alta' : (o.prioridade === 'Média' ? 'badge-media' : 'badge-baixa');
         return `
           <div class="item-row">
@@ -3121,12 +2915,31 @@
     };
 
     // ==========================================
-    // 9. PERDAS / DESPERDÍCIOS
+    // 9. PERDAS / DESPERDÍCIOS (COMPATÍVEL COM DADOS ANTIGOS)
     // ==========================================
+    function getPerdaFields(d) {
+      return {
+        id: d.id,
+        produto: d.produto || d.item || d.nome || d.prod || d.descricao || 'Item sem nome',
+        qtd: d.qtd ?? d.quantidade ?? d.un ?? 0,
+        unidade: d.unidade || d.medida || 'un',
+        turno: d.turno || '-',
+        responsavel: d.responsavel || d.resp || d.autor || d.usuario || '-',
+        dateISO: d.dateISO || '',
+        data: d.data || d.date || ''
+      };
+    }
+
+    function isPerdaDeHoje(d, todayISO, todayBr) {
+      if (d.dateISO) return d.dateISO === todayISO;
+      return String(d.data || '').startsWith(todayBr);
+    }
+
     function formatPerdasByUnit(lista) {
       if (!lista.length) return 'Nenhuma perda';
       const totais = {};
-      lista.forEach(p => {
+      lista.forEach(raw => {
+        const p = getPerdaFields(raw);
         const un = p.unidade || 'un';
         totais[un] = (totais[un] || 0) + (Number(p.qtd) || 0);
       });
@@ -3137,7 +2950,8 @@
 
     function renderPerdas() {
       const todayISO = getTodayDateISO();
-      const hoje = desperdicios.filter(d => d.dateISO === todayISO);
+      const todayBr = new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+      const hoje = desperdicios.filter(d => isPerdaDeHoje(d, todayISO, todayBr));
       document.getElementById('perdasHojeResumo').textContent = formatPerdasByUnit(hoje);
       document.getElementById('perdasTotalResumo').textContent = `${desperdicios.length} registros (${formatPerdasByUnit(desperdicios)})`;
 
@@ -3147,17 +2961,20 @@
         box.innerHTML = '<p class="muted">Nenhuma perda registrada.</p>';
         return;
       }
-      box.innerHTML = desperdicios.map(d => `
-        <div class="item-row">
-          <div>
-            <strong>${escapeHtml(d.produto)}</strong> — <span class="badge badge-alta">${escapeHtml(d.qtd)} ${escapeHtml(d.unidade || 'un')}</span>
-            <div class="muted" style="margin-top:4px; font-size:0.8rem;">
-              Turno: ${escapeHtml(d.turno)} • Resp.: ${escapeHtml(d.responsavel)} • ${escapeHtml(d.data)}
+      box.innerHTML = desperdicios.map(raw => {
+        const d = getPerdaFields(raw);
+        return `
+          <div class="item-row">
+            <div>
+              <strong>${escapeHtml(d.produto)}</strong> — <span class="badge badge-alta">${escapeHtml(d.qtd)} ${escapeHtml(d.unidade)}</span>
+              <div class="muted" style="margin-top:4px; font-size:0.8rem;">
+                Turno: ${escapeHtml(d.turno)} • Resp.: ${escapeHtml(d.responsavel)} • ${escapeHtml(d.data)}
+              </div>
             </div>
+            <button type="button" class="btn btn-danger btn-sm" onclick="removePerda(${d.id})">Excluir</button>
           </div>
-          <button type="button" class="btn btn-danger btn-sm" onclick="removePerda(${d.id})">Excluir</button>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     document.getElementById('formPerda').addEventListener('submit', e => {
@@ -3189,13 +3006,22 @@
     };
 
     // ==========================================
-    // 10. POPS
+    // 10. POPS (COMPATÍVEL COM DADOS ANTIGOS)
     // ==========================================
+    function getPopFields(p) {
+      return {
+        id: p.id,
+        titulo: p.titulo || p.title || p.nome || 'POP',
+        categoria: p.categoria || p.cat || p.setor || 'Geral',
+        conteudo: p.conteudo || p.texto || p.passos || p.desc || p.descricao || ''
+      };
+    }
+
     function renderPops() {
       const box = document.getElementById('listaPops');
       if (!box) return;
       const q = (document.getElementById('buscaPop')?.value || '').trim().toLowerCase();
-      const filtrados = pops.filter(p =>
+      const filtrados = pops.map(getPopFields).filter(p =>
         !q || p.titulo.toLowerCase().includes(q) || p.categoria.toLowerCase().includes(q) || p.conteudo.toLowerCase().includes(q)
       );
       if (!filtrados.length) {
@@ -3262,6 +3088,7 @@
     window.copyWhatsAppSummary = () => {
       const now = new Date();
       const todayISO = getTodayDateISO();
+      const todayBr = now.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
       const todayYm = getCurrentYearMonth();
       const todayDay = now.getDate();
       const dataBr = now.toLocaleDateString('pt-BR');
@@ -3280,9 +3107,12 @@
         }
       });
 
-      const perdasHoje = desperdicios.filter(d => d.dateISO === todayISO);
+      const perdasHoje = desperdicios.filter(d => isPerdaDeHoje(d, todayISO, todayBr));
       const checkPct = getChecklistPctForDate(todayISO);
-      const ultimasOc = ocorrencias.slice(0, 3).map(o => `• [${o.turno}] ${o.descricao}`).join('\n');
+      const ultimasOc = ocorrencias.slice(0, 3).map(raw => {
+        const o = getOcorrenciaFields(raw);
+        return `• [${o.turno}] ${o.descricao}`;
+      }).join('\n');
 
       const texto = [
         `*☕ RESUMO LOPO CAFÉ (PIER B) — ${dataBr}*`,
@@ -3317,7 +3147,6 @@
     window.saveFirebaseConfigFromModal = () => {
       const raw = document.getElementById('firebaseConfigInput').value.trim();
       try {
-        // Aceita JSON puro ou trecho JS com chaves sem aspas
         let parsed;
         try {
           parsed = JSON.parse(raw);
